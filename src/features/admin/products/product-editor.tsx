@@ -83,7 +83,7 @@ export function ProductEditor({ productId }: { productId?: string }): ReactNode 
         }
       } catch (cause) {
         if (active) {
-          setLoadError(messageOf(cause, 'Failed to load product'));
+          setLoadError(messageOf(cause, 'Не вдалося завантажити товар'));
         }
       }
     }
@@ -104,7 +104,7 @@ export function ProductEditor({ productId }: { productId?: string }): ReactNode 
       router.push('/admin/products');
       router.refresh();
     } catch (cause) {
-      setSubmitError(messageOf(cause, 'Failed to save product'));
+      setSubmitError(messageOf(cause, 'Не вдалося зберегти товар'));
       setSubmitting(false);
     }
   }

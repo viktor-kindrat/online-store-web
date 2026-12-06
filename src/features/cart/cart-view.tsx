@@ -28,9 +28,9 @@ export function CartView() {
   if (lines.length === 0) {
     return (
       <div className="flex flex-col gap-3">
-        <p>Your cart is empty.</p>
+        <p>Ваш кошик порожній.</p>
         <Link href="/" className="w-fit text-sm hover:underline">
-          Browse catalog
+          Перейти до каталогу
         </Link>
       </div>
     );
@@ -70,12 +70,12 @@ export function CartView() {
               <button
                 type="button"
                 onClick={() => removeItem(line.productId)}
-                aria-label="Remove item"
-                title="Remove item"
+                aria-label="Видалити товар"
+                title="Видалити товар"
                 className="inline-flex items-center gap-1 text-sm text-red-600 hover:underline"
               >
                 <Trash2 className="size-4" aria-hidden />
-                Remove
+                Видалити
               </button>
             </li>
           );
@@ -83,13 +83,13 @@ export function CartView() {
       </ul>
       <div className="flex items-center justify-between">
         <span className="text-lg font-semibold">
-          Subtotal: {formatMinor(subtotalMinor)}
+          Разом: {formatMinor(subtotalMinor)}
         </span>
         <Link
           href="/checkout"
           className="inline-flex items-center gap-2 rounded-md bg-foreground px-4 py-2 text-background"
         >
-          Checkout
+          Оформити замовлення
           <ArrowRight className="size-4" aria-hidden />
         </Link>
       </div>

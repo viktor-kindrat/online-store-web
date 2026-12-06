@@ -56,7 +56,7 @@ export function ProductDetail() {
       })
       .catch((cause: unknown) => {
         if (active) {
-          setError(cause instanceof ApiError ? cause.message : 'Not found');
+          setError(cause instanceof ApiError ? cause.message : 'Товар не знайдено');
         }
       });
     return () => {
@@ -124,7 +124,7 @@ export function ProductDetail() {
           />
         ) : (
           <div className="flex h-full w-full items-center justify-center text-sm text-black/40 dark:text-white/40">
-            No image
+            Немає зображення
           </div>
         )}
       </div>
@@ -211,7 +211,7 @@ export function ProductDetail() {
           className="inline-flex items-center gap-2 rounded-md bg-foreground px-4 py-2 text-background disabled:cursor-not-allowed disabled:opacity-50"
         >
           <ShoppingCart className="size-4" aria-hidden />
-          {inStock ? 'Add to cart' : 'Unavailable'}
+          {inStock ? 'Додати в кошик' : 'Недоступно'}
         </button>
       </div>
       {!inStock ? (

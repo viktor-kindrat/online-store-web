@@ -83,7 +83,7 @@ export const catalogApi = {
       body: form,
     });
     if (!response.ok) {
-      throw new Error('Image upload failed');
+      throw new Error('Не вдалося завантажити зображення');
     }
   },
 };

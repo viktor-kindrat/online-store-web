@@ -48,14 +48,14 @@ export function SiteHeader() {
         <div className="flex flex-1 items-center gap-5 text-sm">
           <Link href="/" className="flex items-center gap-1.5 hover:underline">
             <LayoutGrid className="size-4" aria-hidden />
-            Catalog
+            Каталог
           </Link>
           <Link
             href="/cart"
             className="flex items-center gap-1.5 hover:underline"
           >
             <ShoppingCart className="size-4" aria-hidden />
-            Cart
+            Кошик
             {count > 0 ? (
               <span className="ml-0.5 inline-flex min-w-5 items-center justify-center rounded-full bg-foreground px-1.5 py-0.5 text-xs text-background">
                 {count}
@@ -68,7 +68,7 @@ export function SiteHeader() {
               className="flex items-center gap-1.5 hover:underline"
             >
               <ClipboardList className="size-4" aria-hidden />
-              Orders
+              Замовлення
             </Link>
           ) : null}
           {user?.role === 'ADMIN' ? (
@@ -77,7 +77,7 @@ export function SiteHeader() {
               className="flex items-center gap-1.5 hover:underline"
             >
               <Shield className="size-4" aria-hidden />
-              Admin
+              Адмінка
             </Link>
           ) : null}
         </div>
@@ -90,7 +90,7 @@ export function SiteHeader() {
               className="inline-flex items-center gap-2 rounded-md border border-black/15 px-3 py-1.5 hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
             >
               <LogOut className="size-4" aria-hidden />
-              Logout
+              Вийти
             </button>
           ) : (
             <>
@@ -99,14 +99,14 @@ export function SiteHeader() {
                 className="flex items-center gap-1.5 hover:underline"
               >
                 <LogIn className="size-4" aria-hidden />
-                Login
+                Увійти
               </Link>
               <Link
                 href="/register"
                 className="flex items-center gap-1.5 hover:underline"
               >
                 <UserPlus className="size-4" aria-hidden />
-                Register
+                Реєстрація
               </Link>
             </>
           )}

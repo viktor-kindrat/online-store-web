@@ -7,12 +7,12 @@ import { useSession } from '@/features/auth/session';
 import { Skeleton } from '@/components/ui/skeleton';
 
 const ADMIN_LINKS = [
-  { href: '/admin/products', label: 'Products' },
-  { href: '/admin/categories', label: 'Categories' },
-  { href: '/admin/inventory', label: 'Inventory' },
-  { href: '/admin/orders', label: 'Orders' },
-  { href: '/admin/promotions', label: 'Promotions' },
-  { href: '/admin/reports', label: 'Reports' },
+  { href: '/admin/products', label: 'Товари' },
+  { href: '/admin/categories', label: 'Категорії' },
+  { href: '/admin/inventory', label: 'Склад' },
+  { href: '/admin/orders', label: 'Замовлення' },
+  { href: '/admin/promotions', label: 'Промокоди' },
+  { href: '/admin/reports', label: 'Звіти' },
 ];
 
 export default function AdminLayout({
@@ -52,7 +52,7 @@ export default function AdminLayout({
     <div className="flex flex-col gap-8 sm:flex-row">
       <aside className="w-full shrink-0 sm:w-44">
         <h2 className="mb-3 text-sm font-semibold uppercase text-black/50 dark:text-white/50">
-          Admin
+          Адмінпанель
         </h2>
         <nav className="flex flex-wrap gap-3 text-sm sm:flex-col sm:gap-2">
           {ADMIN_LINKS.map((link) => (

@@ -7,6 +7,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { TableRowsSkeleton } from '@/components/ui/skeleton';
 import type { Product } from '@/lib/api/types';
 import { formatMinor } from '@/lib/utils/money';
+import { productStatusLabel } from '@/lib/utils/labels';
 import { messageOf } from './use-async-message';
 import { catalogApi } from './products/products-api';
 
@@ -22,7 +23,7 @@ export function AdminProducts() {
       const page = await catalogApi.listProducts(100);
       setProducts(page.items);
     } catch (cause) {
-      setError(messageOf(cause, 'Failed to load products'));
+      setError(messageOf(cause, 'Не вдалося завантажити товари'));
     }
   }
 
@@ -37,7 +38,7 @@ export function AdminProducts() {
       })
       .catch((cause: unknown) => {
         if (active) {
-          setError(messageOf(cause, 'Failed to load products'));
+          setError(messageOf(cause, 'Не вдалося завантажити товари'));
         }
       })
       .finally(() => {
@@ -61,7 +62,7 @@ export function AdminProducts() {
       setPendingDelete(null);
       await reload();
     } catch (cause) {
-      setError(messageOf(cause, 'Failed to archive product'));
+      setError(messageOf(cause, 'Не вдалося архівувати товар'));
     } finally {
       setDeleting(false);
     }
@@ -75,7 +76,7 @@ export function AdminProducts() {
           className="inline-flex w-fit items-center gap-2 rounded-md bg-foreground px-4 py-2 text-background"
         >
           <Plus className="size-4" aria-hidden />
-          New product
+          Новий товар
         </Link>
       </div>
 
@@ -87,9 +88,9 @@ export function AdminProducts() {
         <table className="w-full text-left text-sm">
           <thead className="text-black/60 dark:text-white/60">
             <tr>
-              <th className="py-2">Name</th>
-              <th>Price</th>
-              <th>Status</th>
+              <th className="py-2">Назва</th>
+              <th>Ціна</th>
+              <th>Статус</th>
               <th></th>
             </tr>
           </thead>
@@ -98,7 +99,7 @@ export function AdminProducts() {
               <tr key={product.id}>
                 <td className="py-2">{product.name}</td>
                 <td>{formatMinor(product.priceMinor)}</td>
-                <td>{product.status}</td>
+                <td>{productStatusLabel(product.status)}</td>
                 <td className="text-right">
                   <div className="flex justify-end gap-2">
                     <Link
@@ -106,7 +107,7 @@ export function AdminProducts() {
                       className="inline-flex items-center gap-1.5 rounded-md border border-black/15 px-3 py-1 hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
                     >
                       <Pencil className="size-4" aria-hidden />
-                      Edit
+                      Редагувати
                     </Link>
                     <button
                       type="button"
@@ -114,7 +115,7 @@ export function AdminProducts() {
                       className="inline-flex items-center gap-1.5 rounded-md border border-black/15 px-3 py-1 hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
                     >
                       <Archive className="size-4" aria-hidden />
-                      Archive
+                      Архівувати
                     </button>
                   </div>
                 </td>
@@ -126,16 +127,16 @@ export function AdminProducts() {
 
       <ConfirmDialog
         open={pendingDelete !== null}
-        title="Archive product?"
+        title="Архівувати товар?"
         description={
           pendingDelete ? (
             <>
-              “{pendingDelete.name}” will be removed from the storefront and this
-              list. This can be reverted by an administrator.
+              «{pendingDelete.name}» буде прибрано з вітрини та цього списку.
+              Адміністратор може це скасувати.
             </>
           ) : null
         }
-        confirmLabel="Archive"
+        confirmLabel="Архівувати"
         destructive
         loading={deleting}
         onConfirm={() => void confirmDelete()}

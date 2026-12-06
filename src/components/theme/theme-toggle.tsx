@@ -20,8 +20,8 @@ export function ThemeToggle() {
   return (
     <button
       type="button"
-      aria-label="Toggle theme"
-      title={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
+      aria-label="Перемкнути тему"
+      title={isDark ? 'Перейти до світлої теми' : 'Перейти до темної теми'}
       onClick={() => setTheme(isDark ? 'light' : 'dark')}
       className="inline-flex items-center gap-2 rounded-md border border-black/15 px-3 py-1.5 hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
     >
@@ -29,12 +29,12 @@ export function ThemeToggle() {
         isDark ? (
           <>
             <Sun className="size-4" aria-hidden />
-            Light
+            Світла
           </>
         ) : (
           <>
             <Moon className="size-4" aria-hidden />
-            Dark
+            Темна
           </>
         )
       ) : (

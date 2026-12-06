@@ -19,8 +19,8 @@ export function ConfirmDialog({
   open,
   title,
   description,
-  confirmLabel = 'Confirm',
-  cancelLabel = 'Cancel',
+  confirmLabel = 'Підтвердити',
+  cancelLabel = 'Скасувати',
   destructive = false,
   loading = false,
   onConfirm,
@@ -97,7 +97,7 @@ export function ConfirmDialog({
                 : 'bg-foreground text-background'
             }`}
           >
-            {loading ? 'Working…' : confirmLabel}
+            {loading ? 'Зачекайте…' : confirmLabel}
           </button>
         </div>
       </div>

@@ -79,7 +79,7 @@ async function uploadImage(file: File): Promise<string> {
     body: form,
   });
   if (!response.ok) {
-    throw new Error('Upload failed');
+    throw new Error('Не вдалося завантажити');
   }
   const data = (await response.json()) as { url: string };
   return mediaUrl(data.url) ?? data.url;
@@ -159,7 +159,7 @@ export function RichTextEditor({ value, onChange }: RichTextEditorProps) {
 
   function setLink(current: Editor): void {
     const previous = current.getAttributes('link').href as string | undefined;
-    const url = window.prompt('Link URL', previous ?? 'https://');
+    const url = window.prompt('Адреса посилання', previous ?? 'https://');
     if (url === null) {
       return;
     }
@@ -195,35 +195,35 @@ export function RichTextEditor({ value, onChange }: RichTextEditorProps) {
     <div className="flex flex-col">
       <div className="flex flex-wrap items-center gap-1 rounded-t-md border border-black/15 bg-black/5 px-2 py-2 dark:border-white/20 dark:bg-white/5">
         <ToolbarButton
-          title="Bold"
+          title="Жирний"
           active={editor.isActive('bold')}
           onClick={() => editor.chain().focus().toggleBold().run()}
         >
           <Bold className="size-4" aria-hidden />
         </ToolbarButton>
         <ToolbarButton
-          title="Italic"
+          title="Курсив"
           active={editor.isActive('italic')}
           onClick={() => editor.chain().focus().toggleItalic().run()}
         >
           <Italic className="size-4" aria-hidden />
         </ToolbarButton>
         <ToolbarButton
-          title="Underline"
+          title="Підкреслений"
           active={editor.isActive('underline')}
           onClick={() => editor.chain().focus().toggleUnderline().run()}
         >
           <UnderlineIcon className="size-4" aria-hidden />
         </ToolbarButton>
         <ToolbarButton
-          title="Link"
+          title="Посилання"
           active={editor.isActive('link')}
           onClick={() => setLink(editor)}
         >
           <Link2 className="size-4" aria-hidden />
         </ToolbarButton>
         <select
-          aria-label="Font size"
+          aria-label="Розмір шрифту"
           className="rounded border border-black/15 px-2 py-1 text-sm dark:border-white/20"
           value={(editor.getAttributes('textStyle').fontSize as string) ?? ''}
           onChange={(event) => {
@@ -235,7 +235,7 @@ export function RichTextEditor({ value, onChange }: RichTextEditorProps) {
             }
           }}
         >
-          <option value="">Size</option>
+          <option value="">Розмір</option>
           {FONT_SIZES.map((size) => (
             <option key={size} value={size}>
               {size}
@@ -244,18 +244,18 @@ export function RichTextEditor({ value, onChange }: RichTextEditorProps) {
         </select>
         <button
           type="button"
-          title="Insert image"
-          aria-label="Insert image"
+          title="Вставити зображення"
+          aria-label="Вставити зображення"
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => fileInputRef.current?.click()}
           className="inline-flex items-center gap-1.5 rounded border border-black/15 px-2 py-1.5 text-sm hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
         >
           <ImagePlus className="size-4" aria-hidden />
-          Image
+          Зображення
         </button>
         {editor.isActive('image') ? (
           <select
-            aria-label="Image width"
+            aria-label="Ширина зображення"
             className="rounded border border-black/15 px-2 py-1 text-sm dark:border-white/20"
             value={(editor.getAttributes('image').width as string) ?? ''}
             onChange={(event) =>
@@ -266,7 +266,7 @@ export function RichTextEditor({ value, onChange }: RichTextEditorProps) {
                 .run()
             }
           >
-            <option value="">Width</option>
+            <option value="">Ширина</option>
             {IMAGE_WIDTHS.map((width) => (
               <option key={width} value={width}>
                 {width}

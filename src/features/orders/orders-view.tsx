@@ -6,6 +6,7 @@ import { api, ApiError } from '@/lib/api/client';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { OrderView } from '@/lib/api/types';
 import { formatMinor } from '@/lib/utils/money';
+import { orderStatusLabel } from '@/lib/utils/labels';
 
 export function OrdersView() {
   const router = useRouter();
@@ -28,7 +29,9 @@ export function OrdersView() {
           return;
         }
         if (active) {
-          setError(cause instanceof ApiError ? cause.message : 'Failed to load');
+          setError(
+            cause instanceof ApiError ? cause.message : 'Не вдалося завантажити',
+          );
         }
       })
       .finally(() => {
@@ -63,7 +66,7 @@ export function OrdersView() {
     return <p className="text-red-600">{error}</p>;
   }
   if (orders.length === 0) {
-    return <p>No orders yet.</p>;
+    return <p>Замовлень ще немає.</p>;
   }
 
   return (
@@ -77,7 +80,7 @@ export function OrdersView() {
             </p>
           </div>
           <div className="text-right">
-            <p className="font-medium">{order.status}</p>
+            <p className="font-medium">{orderStatusLabel(order.status)}</p>
             <p>{formatMinor(order.totalMinor)}</p>
           </div>
         </li>

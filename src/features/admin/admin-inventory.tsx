@@ -24,7 +24,7 @@ export function AdminInventory() {
         setProductId(page.items[0].id);
       }
     } catch (cause) {
-      setError(messageOf(cause, 'Failed to load inventory'));
+      setError(messageOf(cause, 'Не вдалося завантажити склад'));
     }
   }
 
@@ -46,7 +46,7 @@ export function AdminInventory() {
       })
       .catch((cause: unknown) => {
         if (active) {
-          setError(messageOf(cause, 'Failed to load inventory'));
+          setError(messageOf(cause, 'Не вдалося завантажити склад'));
         }
       });
     return () => {
@@ -67,7 +67,7 @@ export function AdminInventory() {
       });
       await reload();
     } catch (cause) {
-      setError(messageOf(cause, 'Failed to adjust stock'));
+      setError(messageOf(cause, 'Не вдалося оновити залишок'));
     }
   }
 
@@ -96,17 +96,17 @@ export function AdminInventory() {
           onClick={() => void adjust()}
           className="rounded-md bg-foreground px-4 py-2 text-background"
         >
-          Set on hand
+          Встановити залишок
         </button>
       </div>
       {error ? <p className="text-red-600">{error}</p> : null}
       <table className="w-full text-left text-sm">
         <thead className="text-black/60 dark:text-white/60">
           <tr>
-            <th className="py-2">Product</th>
-            <th>On hand</th>
-            <th>Reserved</th>
-            <th>Available</th>
+            <th className="py-2">Товар</th>
+            <th>На складі</th>
+            <th>Зарезервовано</th>
+            <th>Доступно</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-black/10 dark:divide-white/15">

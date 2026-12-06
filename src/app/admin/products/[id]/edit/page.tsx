@@ -6,7 +6,7 @@ export default async function EditProductPage({
   const { id } = await params;
   return (
     <>
-      <h1 className="mb-6 text-2xl font-semibold">Edit product</h1>
+      <h1 className="mb-6 text-2xl font-semibold">Редагувати товар</h1>
       <ProductEditor productId={id} />
     </>
   );

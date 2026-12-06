@@ -14,6 +14,7 @@ import type {
   PaymentInitiatedView,
 } from '@/lib/api/types';
 import { formatMinor } from '@/lib/utils/money';
+import { deliveryMethodLabel, orderStatusLabel } from '@/lib/utils/labels';
 
 type AuthMode = 'login' | 'register';
 
@@ -85,7 +86,9 @@ export function CheckoutView() {
       await refresh();
     } catch (cause) {
       setAuthError(
-        cause instanceof ApiError ? cause.message : 'Authentication failed',
+        cause instanceof ApiError
+          ? cause.message
+          : 'Не вдалося автентифікуватися',
       );
     } finally {
       setAuthSubmitting(false);
@@ -111,11 +114,13 @@ export function CheckoutView() {
     } catch (cause) {
       if (cause instanceof ApiError && cause.status === 401) {
         await refresh();
-        setError('Your session expired — please sign in again.');
+        setError('Сесія завершилася — увійдіть знову.');
         return;
       }
       setError(
-        cause instanceof ApiError ? cause.message : 'Failed to place order',
+        cause instanceof ApiError
+          ? cause.message
+          : 'Не вдалося оформити замовлення',
       );
     } finally {
       setPlacing(false);
@@ -136,7 +141,9 @@ export function CheckoutView() {
         submitWayForPay(initiated);
       }
     } catch (cause) {
-      setError(cause instanceof ApiError ? cause.message : 'Payment failed');
+      setError(
+        cause instanceof ApiError ? cause.message : 'Не вдалося здійснити оплату',
+      );
     }
   }
 
@@ -158,18 +165,18 @@ export function CheckoutView() {
       <section className="flex flex-col gap-4">
         <p className="inline-flex items-center gap-2 text-green-700">
           <CheckCircle2 className="size-5" aria-hidden />
-          Order {order.id} created — {order.status}
+          Замовлення {order.id} створено — {orderStatusLabel(order.status)}
         </p>
-        <p className="text-lg">Total: {formatMinor(order.totalMinor)}</p>
+        <p className="text-lg">Сума: {formatMinor(order.totalMinor)}</p>
         {payment ? (
           <div className="rounded-md border border-black/10 p-4 dark:border-white/15">
             {payment.method === 'POST' ? (
-              <p>Redirecting to the payment provider…</p>
+              <p>Перенаправлення до платіжного сервісу…</p>
             ) : (
               <>
-                <p>Payment reference: {payment.providerReference}</p>
+                <p>Номер платежу: {payment.providerReference}</p>
                 <p className="break-all text-sm text-black/60 dark:text-white/60">
-                  Redirect: {payment.redirectUrl}
+                  Перенаправлення: {payment.redirectUrl}
                 </p>
               </>
             )}
@@ -181,7 +188,7 @@ export function CheckoutView() {
             className="inline-flex w-fit items-center gap-2 rounded-md bg-foreground px-4 py-2 text-background"
           >
             <CreditCard className="size-4" aria-hidden />
-            Pay now
+            Сплатити
           </button>
         )}
         {error ? <p className="text-red-600">{error}</p> : null}
@@ -192,9 +199,9 @@ export function CheckoutView() {
   if (lines.length === 0) {
     return (
       <div className="flex flex-col gap-3">
-        <p>Your cart is empty.</p>
+        <p>Ваш кошик порожній.</p>
         <Link href="/" className="w-fit text-sm hover:underline">
-          Browse catalog
+          Перейти до каталогу
         </Link>
       </div>
     );
@@ -204,9 +211,9 @@ export function CheckoutView() {
     return (
       <section className="flex max-w-md flex-col gap-4">
         <div>
-          <h1 className="text-xl font-semibold">Checkout</h1>
+          <h1 className="text-xl font-semibold">Оформлення замовлення</h1>
           <p className="text-sm text-black/60 dark:text-white/60">
-            Create an account or log in to complete your order.
+            Створіть обліковий запис або увійдіть, щоб завершити замовлення.
           </p>
         </div>
         <div className="flex gap-2 text-sm">
@@ -219,7 +226,7 @@ export function CheckoutView() {
                 : 'border-black/15 dark:border-white/20'
             }`}
           >
-            Create account
+            Створити акаунт
           </button>
           <button
             type="button"
@@ -230,7 +237,7 @@ export function CheckoutView() {
                 : 'border-black/15 dark:border-white/20'
             }`}
           >
-            Log in
+            Увійти
           </button>
         </div>
         <input
@@ -247,7 +254,7 @@ export function CheckoutView() {
           autoComplete={
             authMode === 'login' ? 'current-password' : 'new-password'
           }
-          placeholder="Password"
+          placeholder="Пароль"
           value={authPassword}
           maxLength={100}
           onChange={(event) => setAuthPassword(event.target.value)}
@@ -260,7 +267,9 @@ export function CheckoutView() {
           onClick={() => void authenticate()}
           className="rounded-md bg-foreground px-4 py-2 text-background disabled:opacity-60"
         >
-          {authMode === 'login' ? 'Log in & continue' : 'Create account & continue'}
+          {authMode === 'login'
+            ? 'Увійти та продовжити'
+            : 'Створити акаунт та продовжити'}
         </button>
       </section>
     );
@@ -268,12 +277,12 @@ export function CheckoutView() {
 
   return (
     <section className="flex max-w-md flex-col gap-4">
-      <h1 className="text-xl font-semibold">Checkout</h1>
+      <h1 className="text-xl font-semibold">Оформлення замовлення</h1>
       <p className="text-sm text-black/60 dark:text-white/60">
-        Signed in as {user.email}
+        Ви увійшли як {user.email}
       </p>
       <label className="flex flex-col gap-1 text-sm">
-        Delivery method
+        Спосіб доставки
         <select
           value={deliveryMethod}
           onChange={(event) =>
@@ -283,34 +292,34 @@ export function CheckoutView() {
         >
           {methods.map((method) => (
             <option key={method.code} value={method.code}>
-              {method.name} ({formatMinor(method.feeMinor)})
+              {deliveryMethodLabel(method.code)} ({formatMinor(method.feeMinor)})
             </option>
           ))}
         </select>
       </label>
       <input
-        placeholder="City"
+        placeholder="Місто"
         value={city}
         maxLength={200}
         onChange={(event) => setCity(event.target.value)}
         className="rounded-md border border-black/15 px-3 py-2 dark:border-white/20"
       />
       <input
-        placeholder="Street"
+        placeholder="Вулиця"
         value={street}
         maxLength={200}
         onChange={(event) => setStreet(event.target.value)}
         className="rounded-md border border-black/15 px-3 py-2 dark:border-white/20"
       />
       <input
-        placeholder="Postal code"
+        placeholder="Поштовий індекс"
         value={postalCode}
         maxLength={20}
         onChange={(event) => setPostalCode(event.target.value)}
         className="rounded-md border border-black/15 px-3 py-2 dark:border-white/20"
       />
       <div className="flex items-center justify-between text-sm">
-        <span className="text-black/60 dark:text-white/60">Subtotal</span>
+        <span className="text-black/60 dark:text-white/60">Разом</span>
         <span>{formatMinor(subtotalMinor)}</span>
       </div>
       {error ? <p className="text-red-600">{error}</p> : null}
@@ -321,7 +330,7 @@ export function CheckoutView() {
         className="inline-flex items-center justify-center gap-2 rounded-md bg-foreground px-4 py-2 text-background disabled:opacity-60"
       >
         <CheckCircle2 className="size-4" aria-hidden />
-        {placing ? 'Placing…' : 'Place order'}
+        {placing ? 'Оформлення…' : 'Оформити замовлення'}
       </button>
     </section>
   );

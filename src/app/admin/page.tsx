@@ -1,10 +1,10 @@
 export default function AdminHomePage() {
   return (
     <div>
-      <h1 className="mb-4 text-2xl font-semibold">Admin</h1>
+      <h1 className="mb-4 text-2xl font-semibold">Адмінпанель</h1>
       <p className="text-black/60 dark:text-white/60">
-        Choose a section from the menu. Access is enforced by the API; a
-        non-admin account receives a forbidden response.
+        Оберіть розділ у меню. Доступ контролюється на боці API — обліковий
+        запис без прав адміністратора отримає відмову.
       </p>
     </div>
   );

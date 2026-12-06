@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { api } from '@/lib/api/client';
 import type { OrderStatus, OrderView } from '@/lib/api/types';
 import { formatMinor } from '@/lib/utils/money';
+import { orderStatusLabel } from '@/lib/utils/labels';
 import { messageOf } from './use-async-message';
 
 const NEXT_STATUSES: OrderStatus[] = [
@@ -21,7 +22,7 @@ export function AdminOrders() {
     try {
       setOrders(await api.get<OrderView[]>('/admin/orders'));
     } catch (cause) {
-      setError(messageOf(cause, 'Failed to load orders'));
+      setError(messageOf(cause, 'Не вдалося завантажити замовлення'));
     }
   }
 
@@ -36,7 +37,7 @@ export function AdminOrders() {
       })
       .catch((cause: unknown) => {
         if (active) {
-          setError(messageOf(cause, 'Failed to load orders'));
+          setError(messageOf(cause, 'Не вдалося завантажити замовлення'));
         }
       });
     return () => {
@@ -50,7 +51,7 @@ export function AdminOrders() {
       await api.patch<OrderView>(`/admin/orders/${id}/status`, { status });
       await reload();
     } catch (cause) {
-      setError(messageOf(cause, 'Failed to change status'));
+      setError(messageOf(cause, 'Не вдалося змінити статус'));
     }
   }
 
@@ -60,17 +61,17 @@ export function AdminOrders() {
       <table className="w-full text-left text-sm">
         <thead className="text-black/60 dark:text-white/60">
           <tr>
-            <th className="py-2">Order</th>
-            <th>Status</th>
-            <th>Total</th>
-            <th>Change</th>
+            <th className="py-2">Замовлення</th>
+            <th>Статус</th>
+            <th>Сума</th>
+            <th>Змінити</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-black/10 dark:divide-white/15">
           {orders.map((order) => (
             <tr key={order.id}>
               <td className="py-2 font-mono text-xs">{order.id.slice(0, 8)}</td>
-              <td>{order.status}</td>
+              <td>{orderStatusLabel(order.status)}</td>
               <td>{formatMinor(order.totalMinor)}</td>
               <td>
                 <select
@@ -85,7 +86,7 @@ export function AdminOrders() {
                   <option value="">—</option>
                   {NEXT_STATUSES.map((status) => (
                     <option key={status} value={status}>
-                      {status}
+                      {orderStatusLabel(status)}
                     </option>
                   ))}
                 </select>

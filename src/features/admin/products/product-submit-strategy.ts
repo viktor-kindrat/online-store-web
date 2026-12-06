@@ -18,12 +18,12 @@ function cleanAttributes(values: ProductFormValues): ProductAttributeInput[] {
 export function createProductStrategy(): ProductSubmitStrategy {
   return {
     mode: 'create',
-    submitLabel: 'Create',
-    submittingLabel: 'Creating…',
+    submitLabel: 'Створити',
+    submittingLabel: 'Створення…',
     imageRequired: true,
     async submit(values, imageFile) {
       if (!imageFile) {
-        throw new Error('Product image is required.');
+        throw new Error("Зображення товару обов'язкове.");
       }
       const attributes = cleanAttributes(values);
       const product = await catalogApi.createProduct({
@@ -41,8 +41,8 @@ export function createProductStrategy(): ProductSubmitStrategy {
 export function editProductStrategy(productId: string): ProductSubmitStrategy {
   return {
     mode: 'edit',
-    submitLabel: 'Save',
-    submittingLabel: 'Saving…',
+    submitLabel: 'Зберегти',
+    submittingLabel: 'Збереження…',
     imageRequired: false,
     async submit(values, imageFile) {
       await catalogApi.updateProduct(productId, {

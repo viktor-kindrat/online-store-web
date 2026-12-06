@@ -125,7 +125,9 @@ export function CatalogView() {
         setLoadedCount(0);
         setTotalPages(1);
         setError(
-          cause instanceof ApiError ? cause.message : 'Failed to load products',
+          cause instanceof ApiError
+            ? cause.message
+            : 'Не вдалося завантажити товари',
         );
       })
       .finally(() => {
@@ -159,7 +161,9 @@ export function CatalogView() {
       })
       .catch((cause: unknown) => {
         setError(
-          cause instanceof ApiError ? cause.message : 'Failed to load products',
+          cause instanceof ApiError
+            ? cause.message
+            : 'Не вдалося завантажити товари',
         );
       })
       .finally(() => {
@@ -290,7 +294,7 @@ export function CatalogView() {
                     ) : (
                       <div className="flex h-full w-full flex-col items-center justify-center gap-1 text-sm text-black/40 dark:text-white/40">
                         <ImageOff className="size-6" aria-hidden />
-                        No image
+                        Немає зображення
                       </div>
                     )}
                   </div>

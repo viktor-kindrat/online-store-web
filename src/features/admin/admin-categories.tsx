@@ -15,7 +15,7 @@ export function AdminCategories() {
     try {
       setCategories(await api.get<Category[]>('/categories'));
     } catch (cause) {
-      setError(messageOf(cause, 'Failed to load categories'));
+      setError(messageOf(cause, 'Не вдалося завантажити категорії'));
     }
   }
 
@@ -30,7 +30,7 @@ export function AdminCategories() {
       })
       .catch((cause: unknown) => {
         if (active) {
-          setError(messageOf(cause, 'Failed to load categories'));
+          setError(messageOf(cause, 'Не вдалося завантажити категорії'));
         }
       });
     return () => {
@@ -46,7 +46,7 @@ export function AdminCategories() {
       setSlug('');
       await reload();
     } catch (cause) {
-      setError(messageOf(cause, 'Failed to create category'));
+      setError(messageOf(cause, 'Не вдалося створити категорію'));
     }
   }
 
@@ -54,13 +54,13 @@ export function AdminCategories() {
     <section className="flex flex-col gap-6">
       <div className="flex max-w-md flex-wrap items-end gap-3">
         <input
-          placeholder="Name"
+          placeholder="Назва"
           value={name}
           onChange={(event) => setName(event.target.value)}
           className="rounded-md border border-black/15 px-3 py-2 dark:border-white/20"
         />
         <input
-          placeholder="slug"
+          placeholder="slug (латиницею)"
           value={slug}
           onChange={(event) => setSlug(event.target.value)}
           className="rounded-md border border-black/15 px-3 py-2 dark:border-white/20"
@@ -70,7 +70,7 @@ export function AdminCategories() {
           onClick={() => void create()}
           className="rounded-md bg-foreground px-4 py-2 text-background"
         >
-          Add
+          Додати
         </button>
       </div>
       {error ? <p className="text-red-600">{error}</p> : null}

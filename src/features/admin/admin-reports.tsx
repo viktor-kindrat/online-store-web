@@ -33,7 +33,7 @@ export function AdminReports() {
       })
       .catch((cause: unknown) => {
         if (active) {
-          setError(messageOf(cause, 'Failed to load reports'));
+          setError(messageOf(cause, 'Не вдалося завантажити звіти'));
         }
       });
     return () => {
@@ -57,14 +57,14 @@ export function AdminReports() {
         ),
       );
     } catch (cause) {
-      setError(messageOf(cause, 'Failed to load revenue'));
+      setError(messageOf(cause, 'Не вдалося завантажити дохід'));
     }
   }
 
   return (
     <section className="flex flex-col gap-8">
       <div className="flex flex-col gap-3">
-        <h2 className="font-medium">Revenue</h2>
+        <h2 className="font-medium">Дохід</h2>
         <div className="flex flex-wrap items-end gap-3">
           <input
             type="date"
@@ -83,24 +83,24 @@ export function AdminReports() {
             onClick={() => void loadRevenue()}
             className="rounded-md bg-foreground px-4 py-2 text-background"
           >
-            Load
+            Завантажити
           </button>
         </div>
         {revenue ? (
           <p className="text-lg">
-            {formatMinor(revenue.totalMinor)} over {revenue.orderCount} orders
+            {formatMinor(revenue.totalMinor)} за {revenue.orderCount} замовлень
           </p>
         ) : null}
       </div>
 
       <div className="flex flex-col gap-3">
-        <h2 className="font-medium">Sales by category</h2>
+        <h2 className="font-medium">Продажі за категоріями</h2>
         <table className="w-full text-left text-sm">
           <thead className="text-black/60 dark:text-white/60">
             <tr>
-              <th className="py-2">Category</th>
-              <th>Units</th>
-              <th>Revenue</th>
+              <th className="py-2">Категорія</th>
+              <th>Одиниць</th>
+              <th>Дохід</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-black/10 dark:divide-white/15">
@@ -116,13 +116,13 @@ export function AdminReports() {
       </div>
 
       <div className="flex flex-col gap-3">
-        <h2 className="font-medium">Top products</h2>
+        <h2 className="font-medium">Топ товарів</h2>
         <table className="w-full text-left text-sm">
           <thead className="text-black/60 dark:text-white/60">
             <tr>
-              <th className="py-2">Product</th>
-              <th>Units</th>
-              <th>Revenue</th>
+              <th className="py-2">Товар</th>
+              <th>Одиниць</th>
+              <th>Дохід</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-black/10 dark:divide-white/15">

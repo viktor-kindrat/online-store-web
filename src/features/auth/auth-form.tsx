@@ -10,8 +10,14 @@ import { useSession } from '@/features/auth/session';
 import type { UserView } from '@/lib/api/types';
 
 const credentialsSchema = z.object({
-  email: z.string().email().max(254),
-  password: z.string().min(8).max(100),
+  email: z
+    .string()
+    .email('Невірна адреса електронної пошти')
+    .max(254, 'Не більше 254 символів'),
+  password: z
+    .string()
+    .min(8, 'Мінімум 8 символів')
+    .max(100, 'Не більше 100 символів'),
 });
 
 type Credentials = z.infer<typeof credentialsSchema>;
@@ -39,7 +45,7 @@ export function AuthForm({ mode }: AuthFormProps) {
       router.refresh();
     } catch (error) {
       setSubmitError(
-        error instanceof ApiError ? error.message : 'Unexpected error',
+        error instanceof ApiError ? error.message : 'Неочікувана помилка',
       );
     }
   }
@@ -50,7 +56,7 @@ export function AuthForm({ mode }: AuthFormProps) {
       className="mx-auto flex max-w-sm flex-col gap-4"
     >
       <h1 className="text-xl font-semibold">
-        {mode === 'login' ? 'Log in' : 'Register'}
+        {mode === 'login' ? 'Вхід' : 'Реєстрація'}
       </h1>
       <label className="flex flex-col gap-1 text-sm">
         Email
@@ -66,7 +72,7 @@ export function AuthForm({ mode }: AuthFormProps) {
         ) : null}
       </label>
       <label className="flex flex-col gap-1 text-sm">
-        Password
+        Пароль
         <input
           type="password"
           autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
@@ -86,7 +92,7 @@ export function AuthForm({ mode }: AuthFormProps) {
         disabled={isSubmitting}
         className="rounded-md bg-foreground px-4 py-2 text-background disabled:opacity-60"
       >
-        {mode === 'login' ? 'Log in' : 'Create account'}
+        {mode === 'login' ? 'Увійти' : 'Створити акаунт'}
       </button>
     </form>
   );
