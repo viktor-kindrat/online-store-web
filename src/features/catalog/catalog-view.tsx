@@ -202,7 +202,7 @@ export function CatalogView() {
       {slug !== null && !categoriesLoaded ? (
         <Skeleton className="h-8 w-48" />
       ) : (
-        <h1 className="text-2xl font-semibold">
+        <h1 className="font-display text-3xl font-semibold tracking-tight">
           {activeCategory ? activeCategory.name : 'Усі товари'}
         </h1>
       )}
@@ -277,7 +277,7 @@ export function CatalogView() {
                 <Link
                   key={product.id}
                   href={`/products/${product.id}`}
-                  className="group flex flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-sm transition-all hover:-translate-y-0.5 hover:border-border-strong hover:shadow-md"
+                  className="group flex flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-[var(--shadow-1)] transition-all hover:-translate-y-0.5 hover:border-border-strong hover:shadow-[var(--shadow-2)]"
                 >
                   <div className="aspect-square w-full overflow-hidden bg-surface-muted">
                     {image ? (
@@ -299,7 +299,7 @@ export function CatalogView() {
                     <p className="flex-1 text-sm text-muted">
                       {excerpt(toPlainText(product.description), 110)}
                     </p>
-                    <p className="text-lg font-semibold">
+                    <p className="text-lg font-semibold tabular-nums">
                       {formatMinor(product.priceMinor)}
                     </p>
                   </div>

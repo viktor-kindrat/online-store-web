@@ -55,7 +55,7 @@ export function AuthForm({ mode }: AuthFormProps) {
       onSubmit={(event) => void handleSubmit(onSubmit)(event)}
       className="mx-auto flex max-w-sm flex-col gap-4"
     >
-      <h1 className="text-xl font-semibold">
+      <h1 className="font-display text-2xl font-semibold tracking-tight">
         {mode === 'login' ? 'Вхід' : 'Реєстрація'}
       </h1>
       <label className="flex flex-col gap-1 text-sm">
@@ -82,7 +82,7 @@ export function AuthForm({ mode }: AuthFormProps) {
           <span className="text-danger">{errors.password.message}</span>
         ) : null}
       </label>
-      <Button type="submit" disabled={isSubmitting}>
+      <Button variant="primary" type="submit" disabled={isSubmitting}>
         {mode === 'login' ? 'Увійти' : 'Створити акаунт'}
       </Button>
     </form>

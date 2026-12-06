@@ -88,7 +88,7 @@ export function CartView() {
         </span>
         <Link
           href="/checkout"
-          className="inline-flex items-center gap-2 rounded-control bg-foreground px-4 py-2 text-background shadow-sm transition-colors hover:bg-foreground/90"
+          className="inline-flex items-center gap-2 rounded-control bg-accent px-5 py-2.5 font-semibold text-accent-foreground shadow-sm transition-colors hover:bg-accent-hover hover:shadow-[var(--shadow-brand)] active:bg-accent-strong"
         >
           Оформити замовлення
           <ArrowRight className="size-4" aria-hidden />

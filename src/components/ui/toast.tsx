@@ -128,10 +128,12 @@ function ToastCard({
   return (
     <div
       role={isError ? 'alert' : 'status'}
-      className="toast-enter pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-control border border-border bg-surface px-4 py-3 shadow-lg"
+      className={`toast-enter pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-control border border-l-[3px] border-border bg-surface px-4 py-3 shadow-[var(--shadow-toast)] ${
+        isError ? 'border-l-danger' : 'border-l-success'
+      }`}
     >
       <Icon
-        className={`mt-0.5 size-5 shrink-0 ${isError ? 'text-danger' : 'text-success'}`}
+        className={`mt-0.5 size-5 shrink-0 ${isError ? 'text-danger-text' : 'text-success-text'}`}
         aria-hidden
       />
       <p className="flex-1 text-sm text-foreground">{toast.message}</p>

@@ -69,9 +69,9 @@ export function ConfirmDialog({
             onCancel();
           }
         }}
-        className="absolute inset-0 cursor-default bg-black/50 backdrop-blur-sm"
+        className="absolute inset-0 cursor-default bg-[rgba(11,10,9,0.6)] backdrop-blur-sm"
       />
-      <div className="relative z-10 w-full max-w-sm rounded-xl border border-border bg-surface p-5 shadow-xl">
+      <div className="relative z-10 w-full max-w-sm rounded-2xl border border-border bg-surface p-6 shadow-[var(--shadow-3)]">
         <h2 className="text-lg font-semibold">{title}</h2>
         {description ? (
           <div className="mt-2 text-sm text-muted">{description}</div>

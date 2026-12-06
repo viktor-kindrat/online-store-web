@@ -150,7 +150,9 @@ export function ProductDetail() {
         </div>
       ) : null}
 
-      <h1 className="text-2xl font-semibold">{product.name}</h1>
+      <h1 className="font-display text-3xl font-semibold tracking-tight">
+        {product.name}
+      </h1>
 
       {inStock ? (
         <p className="inline-flex items-center gap-1.5 text-sm text-success">
@@ -205,7 +207,7 @@ export function ProductDetail() {
           }
           className="w-20"
         />
-        <Button onClick={handleAddToCart} disabled={!inStock}>
+        <Button variant="primary" onClick={handleAddToCart} disabled={!inStock}>
           <ShoppingCart className="size-4" aria-hidden />
           {inStock ? 'Додати в кошик' : 'Недоступно'}
         </Button>

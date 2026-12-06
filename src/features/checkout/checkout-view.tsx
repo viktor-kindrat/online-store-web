@@ -183,7 +183,7 @@ export function CheckoutView() {
             )}
           </div>
         ) : (
-          <Button onClick={() => void pay()} className="w-fit">
+          <Button variant="primary" onClick={() => void pay()} className="w-fit">
             <CreditCard className="size-4" aria-hidden />
             Сплатити
           </Button>
@@ -207,7 +207,7 @@ export function CheckoutView() {
     return (
       <section className="flex max-w-md flex-col gap-4">
         <div>
-          <h1 className="text-xl font-semibold">Оформлення замовлення</h1>
+          <h1 className="font-display text-2xl font-semibold tracking-tight">Оформлення замовлення</h1>
           <p className="text-sm text-muted">
             Створіть обліковий запис або увійдіть, щоб завершити замовлення.
           </p>
@@ -254,7 +254,11 @@ export function CheckoutView() {
           maxLength={100}
           onChange={(event) => setAuthPassword(event.target.value)}
         />
-        <Button disabled={authSubmitting} onClick={() => void authenticate()}>
+        <Button
+          variant="primary"
+          disabled={authSubmitting}
+          onClick={() => void authenticate()}
+        >
           {authMode === 'login'
             ? 'Увійти та продовжити'
             : 'Створити акаунт та продовжити'}
@@ -265,7 +269,7 @@ export function CheckoutView() {
 
   return (
     <section className="flex max-w-md flex-col gap-4">
-      <h1 className="text-xl font-semibold">Оформлення замовлення</h1>
+      <h1 className="font-display text-2xl font-semibold tracking-tight">Оформлення замовлення</h1>
       <p className="text-sm text-muted">Ви увійшли як {user.email}</p>
       <label className="flex flex-col gap-1 text-sm">
         Спосіб доставки
@@ -305,7 +309,7 @@ export function CheckoutView() {
         <span className="text-muted">Разом</span>
         <span>{formatMinor(subtotalMinor)}</span>
       </div>
-      <Button disabled={placing} onClick={() => void placeOrder()}>
+      <Button variant="primary" disabled={placing} onClick={() => void placeOrder()}>
         <CheckCircle2 className="size-4" aria-hidden />
         {placing ? 'Оформлення…' : 'Оформити замовлення'}
       </Button>

@@ -30,7 +30,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
     <span className={`relative ${fullWidth ? 'flex w-full' : 'inline-flex'}`}>
       <select
         ref={ref}
-        className={`${fullWidth ? 'w-full' : ''} ${size.control} cursor-pointer appearance-none rounded-control border border-border bg-surface font-medium text-foreground shadow-sm transition-colors hover:border-border-strong focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/35 disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
+        className={`${fullWidth ? 'w-full' : ''} ${size.control} cursor-pointer appearance-none rounded-control border border-border bg-surface font-medium text-foreground shadow-sm transition-colors hover:border-border-strong focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/25 disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
         {...props}
       >
         {children}
