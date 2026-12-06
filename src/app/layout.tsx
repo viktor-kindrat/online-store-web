@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { SiteHeader } from "@/components/layout/site-header";
 import { ThemeProvider } from "@/components/theme/theme-provider";
@@ -17,9 +17,30 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "M&H",
-  description: "M&H — магазин одягу",
-  icons: { icon: "/logo.png" },
+  metadataBase: new URL("https://mh.khvis.dev"),
+  title: { default: "M&H — магазин одягу", template: "%s · M&H" },
+  description: "M&H — інтернет-магазин одягу.",
+  applicationName: "M&H",
+  openGraph: {
+    type: "website",
+    siteName: "M&H",
+    title: "M&H — магазин одягу",
+    description: "M&H — інтернет-магазин одягу.",
+    url: "https://mh.khvis.dev",
+    locale: "uk_UA",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "M&H — магазин одягу",
+    description: "M&H — інтернет-магазин одягу.",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#0a0a0a" },
+  ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
