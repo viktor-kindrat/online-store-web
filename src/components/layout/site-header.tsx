@@ -11,31 +11,32 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { api, ApiError } from '@/lib/api/client';
+import { api } from '@/lib/api/client';
 import { useSession } from '@/features/auth/session';
 import { useCart } from '@/features/cart/cart-store';
 import { ThemeToggle } from '@/components/theme/theme-toggle';
+import { useToast } from '@/components/ui/toast';
 
 export function SiteHeader() {
   const router = useRouter();
+  const toast = useToast();
   const { user, loading, refresh } = useSession();
   const { count } = useCart();
 
   async function logout(): Promise<void> {
-    try {
-      await api.post('/auth/logout');
-    } catch (error) {
-      if (!(error instanceof ApiError)) {
-        throw error;
-      }
+    const ok = await toast.run(() => api.post('/auth/logout'), {
+      success: 'Ви вийшли з акаунта',
+      error: 'Не вдалося вийти',
+    });
+    if (ok) {
+      await refresh();
+      router.push('/login');
+      router.refresh();
     }
-    await refresh();
-    router.push('/login');
-    router.refresh();
   }
 
   return (
-    <header className="border-b border-black/10 dark:border-white/15">
+    <header className="sticky top-0 z-40 border-b border-border bg-background/80 backdrop-blur-md">
       <nav className="mx-auto flex max-w-5xl items-center gap-6 px-4 py-4">
         <Link
           href="/"
@@ -87,7 +88,7 @@ export function SiteHeader() {
             <button
               type="button"
               onClick={() => void logout()}
-              className="inline-flex items-center gap-2 rounded-md border border-black/15 px-3 py-1.5 hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
+              className="inline-flex items-center gap-2 rounded-control border border-border px-3 py-1.5 transition-colors hover:border-border-strong hover:bg-surface-muted"
             >
               <LogOut className="size-4" aria-hidden />
               Вийти

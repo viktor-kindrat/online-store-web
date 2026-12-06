@@ -52,10 +52,10 @@ async function ensureCsrf(): Promise<string | undefined> {
 
 export const catalogApi = {
   listProducts: (limit = 100): Promise<Paginated<Product>> =>
-    api.get<Paginated<Product>>(`/products?page=1&limit=${limit}`),
+    api.get<Paginated<Product>>(`/admin/products?page=1&limit=${limit}`),
 
   getProduct: (id: string): Promise<ProductDetail> =>
-    api.get<ProductDetail>(`/products/${id}`),
+    api.get<ProductDetail>(`/admin/products/${id}`),
 
   listCategories: (): Promise<Category[]> => api.get<Category[]>('/categories'),
 

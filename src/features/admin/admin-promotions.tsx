@@ -1,13 +1,17 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
+import { useToast } from '@/components/ui/toast';
 import { api } from '@/lib/api/client';
 import type { DiscountType, Promotion } from '@/lib/api/types';
 import { formatMinor } from '@/lib/utils/money';
 import { discountTypeLabel } from '@/lib/utils/labels';
-import { messageOf } from './use-async-message';
 
 export function AdminPromotions() {
+  const toast = useToast();
   const [promotions, setPromotions] = useState<Promotion[]>([]);
   const [code, setCode] = useState('');
   const [discountType, setDiscountType] = useState<DiscountType>('PERCENTAGE');
@@ -15,13 +19,13 @@ export function AdminPromotions() {
   const [minOrderMinor, setMinOrderMinor] = useState('0');
   const [usageLimit, setUsageLimit] = useState('100');
   const [expiresAt, setExpiresAt] = useState('2030-01-01');
-  const [error, setError] = useState<string | null>(null);
 
   async function reload(): Promise<void> {
-    try {
-      setPromotions(await api.get<Promotion[]>('/admin/promotions'));
-    } catch (cause) {
-      setError(messageOf(cause, 'Не вдалося завантажити промокоди'));
+    const data = await api
+      .get<Promotion[]>('/admin/promotions')
+      .catch(() => null);
+    if (data) {
+      setPromotions(data);
     }
   }
 
@@ -36,89 +40,81 @@ export function AdminPromotions() {
       })
       .catch((cause: unknown) => {
         if (active) {
-          setError(messageOf(cause, 'Не вдалося завантажити промокоди'));
+          toast.reportError(cause, 'Не вдалося завантажити промокоди');
         }
       });
     return () => {
       active = false;
     };
-  }, []);
+  }, [toast]);
 
   async function create(): Promise<void> {
-    setError(null);
-    try {
-      await api.post<Promotion>('/admin/promotions', {
-        code,
-        discountType,
-        value: Number(value),
-        minOrderMinor: Number(minOrderMinor),
-        usageLimit: Number(usageLimit),
-        expiresAt: new Date(expiresAt).toISOString(),
-      });
-      setCode('');
-      await reload();
-    } catch (cause) {
-      setError(messageOf(cause, 'Не вдалося створити промокод'));
-    }
+    await toast.run(
+      async () => {
+        await api.post<Promotion>('/admin/promotions', {
+          code,
+          discountType,
+          value: Number(value),
+          minOrderMinor: Number(minOrderMinor),
+          usageLimit: Number(usageLimit),
+          expiresAt: new Date(expiresAt).toISOString(),
+        });
+        setCode('');
+        await reload();
+      },
+      { success: 'Промокод створено', error: 'Не вдалося створити промокод' },
+    );
   }
 
   return (
     <section className="flex flex-col gap-6">
       <div className="flex max-w-4xl flex-wrap items-end gap-3">
-        <input
+        <Input
           placeholder="КОД"
           value={code}
           onChange={(event) => setCode(event.target.value)}
-          className="w-32 rounded-md border border-black/15 px-3 py-2 dark:border-white/20"
+          className="w-32"
         />
-        <select
+        <Select
           value={discountType}
           onChange={(event) => setDiscountType(event.target.value as DiscountType)}
-          className="rounded-md border border-black/15 px-3 py-2 dark:border-white/20"
+          aria-label="Тип знижки"
         >
           <option value="PERCENTAGE">{discountTypeLabel('PERCENTAGE')}</option>
           <option value="FIXED_AMOUNT">
             {discountTypeLabel('FIXED_AMOUNT')}
           </option>
-        </select>
-        <input
+        </Select>
+        <Input
           type="number"
           placeholder="значення"
           value={value}
           onChange={(event) => setValue(event.target.value)}
-          className="w-24 rounded-md border border-black/15 px-3 py-2 dark:border-white/20"
+          className="w-24"
         />
-        <input
+        <Input
           type="number"
           placeholder="мін. сума (копійки)"
           value={minOrderMinor}
           onChange={(event) => setMinOrderMinor(event.target.value)}
-          className="w-32 rounded-md border border-black/15 px-3 py-2 dark:border-white/20"
+          className="w-32"
         />
-        <input
+        <Input
           type="number"
           placeholder="ліміт використань"
           value={usageLimit}
           onChange={(event) => setUsageLimit(event.target.value)}
-          className="w-28 rounded-md border border-black/15 px-3 py-2 dark:border-white/20"
+          className="w-28"
         />
-        <input
+        <Input
           type="date"
           value={expiresAt}
           onChange={(event) => setExpiresAt(event.target.value)}
-          className="rounded-md border border-black/15 px-3 py-2 dark:border-white/20"
         />
-        <button
-          type="button"
-          onClick={() => void create()}
-          className="rounded-md bg-foreground px-4 py-2 text-background"
-        >
-          Створити
-        </button>
+        <Button onClick={() => void create()}>Створити</Button>
       </div>
-      {error ? <p className="text-red-600">{error}</p> : null}
       <table className="w-full text-left text-sm">
-        <thead className="text-black/60 dark:text-white/60">
+        <thead className="text-muted">
           <tr>
             <th className="py-2">Код</th>
             <th>Тип</th>
@@ -127,7 +123,7 @@ export function AdminPromotions() {
             <th>Ліміт</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-black/10 dark:divide-white/15">
+        <tbody className="divide-y divide-border">
           {promotions.map((promotion) => (
             <tr key={promotion.id}>
               <td className="py-2 font-mono">{promotion.code}</td>

@@ -51,7 +51,7 @@ export default function AdminLayout({
   return (
     <div className="flex flex-col gap-8 sm:flex-row">
       <aside className="w-full shrink-0 sm:w-44">
-        <h2 className="mb-3 text-sm font-semibold uppercase text-black/50 dark:text-white/50">
+        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted">
           Адмінпанель
         </h2>
         <nav className="flex flex-wrap gap-3 text-sm sm:flex-col sm:gap-2">

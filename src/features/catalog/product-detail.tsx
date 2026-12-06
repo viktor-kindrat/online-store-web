@@ -6,7 +6,10 @@ import { useParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { api, ApiError } from '@/lib/api/client';
 import { useCart } from '@/features/cart/cart-store';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useToast } from '@/components/ui/toast';
 import type { ProductDetail as ProductDetailModel } from '@/lib/api/types';
 import { mediaUrl } from '@/lib/utils/media';
 import { formatMinor } from '@/lib/utils/money';
@@ -39,9 +42,9 @@ const RICH_TEXT_CLASSES = [
 export function ProductDetail() {
   const params = useParams<{ id: string }>();
   const { addItem } = useCart();
+  const toast = useToast();
   const [product, setProduct] = useState<ProductDetailModel | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
   const [quantity, setQuantity] = useState(1);
   const [selectedImage, setSelectedImage] = useState(0);
 
@@ -70,7 +73,7 @@ export function ProductDetail() {
   );
 
   if (error && !product) {
-    return <p className="text-red-600">{error}</p>;
+    return <p className="text-danger">{error}</p>;
   }
   if (!product) {
     return (
@@ -110,12 +113,12 @@ export function ProductDetail() {
       },
       quantity,
     );
-    setMessage('Додано в кошик');
+    toast.success('Додано в кошик');
   }
 
   return (
     <article className="flex flex-col gap-6">
-      <div className="aspect-video w-full overflow-hidden rounded-lg bg-black/5 dark:bg-white/10">
+      <div className="aspect-video w-full overflow-hidden rounded-xl border border-border bg-surface-muted">
         {mainImage ? (
           <img
             src={mainImage}
@@ -123,7 +126,7 @@ export function ProductDetail() {
             className="h-full w-full object-contain"
           />
         ) : (
-          <div className="flex h-full w-full items-center justify-center text-sm text-black/40 dark:text-white/40">
+          <div className="flex h-full w-full items-center justify-center text-sm text-muted">
             Немає зображення
           </div>
         )}
@@ -135,10 +138,10 @@ export function ProductDetail() {
               key={url}
               type="button"
               onClick={() => setSelectedImage(index)}
-              className={`h-16 w-16 overflow-hidden rounded-md border ${
+              className={`h-16 w-16 overflow-hidden rounded-control border transition-colors ${
                 index === selectedImage
                   ? 'border-foreground'
-                  : 'border-black/15 dark:border-white/20'
+                  : 'border-border hover:border-border-strong'
               }`}
             >
               <img src={url} alt="" className="h-full w-full object-cover" />
@@ -150,12 +153,12 @@ export function ProductDetail() {
       <h1 className="text-2xl font-semibold">{product.name}</h1>
 
       {inStock ? (
-        <p className="inline-flex items-center gap-1.5 text-sm text-green-700 dark:text-green-400">
+        <p className="inline-flex items-center gap-1.5 text-sm text-success">
           <Check className="size-4" aria-hidden />
           В наявності: {product.availableQuantity}
         </p>
       ) : (
-        <p className="inline-flex items-center gap-1.5 text-sm font-medium text-red-600">
+        <p className="inline-flex items-center gap-1.5 text-sm font-medium text-danger">
           <Ban className="size-4" aria-hidden />
           Немає в наявності
         </p>
@@ -170,11 +173,9 @@ export function ProductDetail() {
             {product.attributes.map((attribute) => (
               <div
                 key={`${attribute.name}:${attribute.value}`}
-                className="flex justify-between gap-4 border-b border-black/5 py-1 dark:border-white/10"
+                className="flex justify-between gap-4 border-b border-border py-1"
               >
-                <dt className="text-black/60 dark:text-white/60">
-                  {attribute.name}
-                </dt>
+                <dt className="text-muted">{attribute.name}</dt>
                 <dd className="text-right font-medium">{attribute.value}</dd>
               </div>
             ))}
@@ -191,7 +192,7 @@ export function ProductDetail() {
       </section>
 
       <div className="flex items-center gap-3">
-        <input
+        <Input
           type="number"
           min={1}
           max={maxQuantity}
@@ -202,25 +203,18 @@ export function ProductDetail() {
               Math.min(maxQuantity, Math.max(1, Number(event.target.value))),
             )
           }
-          className="w-20 rounded-md border border-black/15 px-3 py-2 disabled:opacity-50 dark:border-white/20"
+          className="w-20"
         />
-        <button
-          type="button"
-          onClick={handleAddToCart}
-          disabled={!inStock}
-          className="inline-flex items-center gap-2 rounded-md bg-foreground px-4 py-2 text-background disabled:cursor-not-allowed disabled:opacity-50"
-        >
+        <Button onClick={handleAddToCart} disabled={!inStock}>
           <ShoppingCart className="size-4" aria-hidden />
           {inStock ? 'Додати в кошик' : 'Недоступно'}
-        </button>
+        </Button>
       </div>
       {!inStock ? (
-        <p className="text-sm text-red-600">
+        <p className="text-sm text-danger">
           Товар закінчився — замовлення наразі недоступне.
         </p>
       ) : null}
-      {message ? <p className="text-green-700">{message}</p> : null}
-      {error ? <p className="text-red-600">{error}</p> : null}
     </article>
   );
 }

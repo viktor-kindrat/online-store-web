@@ -1,11 +1,12 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { Select } from '@/components/ui/select';
+import { useToast } from '@/components/ui/toast';
 import { api } from '@/lib/api/client';
 import type { OrderStatus, OrderView } from '@/lib/api/types';
 import { formatMinor } from '@/lib/utils/money';
 import { orderStatusLabel } from '@/lib/utils/labels';
-import { messageOf } from './use-async-message';
 
 const NEXT_STATUSES: OrderStatus[] = [
   'PROCESSING',
@@ -15,14 +16,13 @@ const NEXT_STATUSES: OrderStatus[] = [
 ];
 
 export function AdminOrders() {
+  const toast = useToast();
   const [orders, setOrders] = useState<OrderView[]>([]);
-  const [error, setError] = useState<string | null>(null);
 
   async function reload(): Promise<void> {
-    try {
-      setOrders(await api.get<OrderView[]>('/admin/orders'));
-    } catch (cause) {
-      setError(messageOf(cause, 'Не вдалося завантажити замовлення'));
+    const data = await api.get<OrderView[]>('/admin/orders').catch(() => null);
+    if (data) {
+      setOrders(data);
     }
   }
 
@@ -37,29 +37,28 @@ export function AdminOrders() {
       })
       .catch((cause: unknown) => {
         if (active) {
-          setError(messageOf(cause, 'Не вдалося завантажити замовлення'));
+          toast.reportError(cause, 'Не вдалося завантажити замовлення');
         }
       });
     return () => {
       active = false;
     };
-  }, []);
+  }, [toast]);
 
   async function changeStatus(id: string, status: OrderStatus): Promise<void> {
-    setError(null);
-    try {
-      await api.patch<OrderView>(`/admin/orders/${id}/status`, { status });
-      await reload();
-    } catch (cause) {
-      setError(messageOf(cause, 'Не вдалося змінити статус'));
-    }
+    await toast.run(
+      async () => {
+        await api.patch<OrderView>(`/admin/orders/${id}/status`, { status });
+        await reload();
+      },
+      { success: 'Статус замовлення оновлено', error: 'Не вдалося змінити статус' },
+    );
   }
 
   return (
     <section className="flex flex-col gap-4">
-      {error ? <p className="text-red-600">{error}</p> : null}
       <table className="w-full text-left text-sm">
-        <thead className="text-black/60 dark:text-white/60">
+        <thead className="text-muted">
           <tr>
             <th className="py-2">Замовлення</th>
             <th>Статус</th>
@@ -67,21 +66,22 @@ export function AdminOrders() {
             <th>Змінити</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-black/10 dark:divide-white/15">
+        <tbody className="divide-y divide-border">
           {orders.map((order) => (
             <tr key={order.id}>
               <td className="py-2 font-mono text-xs">{order.id.slice(0, 8)}</td>
               <td>{orderStatusLabel(order.status)}</td>
               <td>{formatMinor(order.totalMinor)}</td>
               <td>
-                <select
+                <Select
+                  selectSize="sm"
+                  aria-label="Змінити статус"
                   defaultValue=""
                   onChange={(event) => {
                     if (event.target.value) {
                       void changeStatus(order.id, event.target.value as OrderStatus);
                     }
                   }}
-                  className="rounded-md border border-black/15 px-2 py-1 dark:border-white/20"
                 >
                   <option value="">—</option>
                   {NEXT_STATUSES.map((status) => (
@@ -89,7 +89,7 @@ export function AdminOrders() {
                       {orderStatusLabel(status)}
                     </option>
                   ))}
-                </select>
+                </Select>
               </td>
             </tr>
           ))}

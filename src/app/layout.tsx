@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { SiteHeader } from "@/components/layout/site-header";
 import { ThemeProvider } from "@/components/theme/theme-provider";
+import { ToastProvider } from "@/components/ui/toast";
 import { SessionProvider } from "@/features/auth/session";
 import "./globals.css";
 
@@ -30,12 +31,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col">
         <ThemeProvider>
-          <SessionProvider>
-            <SiteHeader />
-            <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
-              {children}
-            </main>
-          </SessionProvider>
+          <ToastProvider>
+            <SessionProvider>
+              <SiteHeader />
+              <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
+                {children}
+              </main>
+            </SessionProvider>
+          </ToastProvider>
         </ThemeProvider>
       </body>
     </html>

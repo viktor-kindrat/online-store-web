@@ -23,7 +23,7 @@ export function ThemeToggle() {
       aria-label="Перемкнути тему"
       title={isDark ? 'Перейти до світлої теми' : 'Перейти до темної теми'}
       onClick={() => setTheme(isDark ? 'light' : 'dark')}
-      className="inline-flex items-center gap-2 rounded-md border border-black/15 px-3 py-1.5 hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
+      className="inline-flex items-center gap-2 rounded-control border border-border px-3 py-1.5 transition-colors hover:border-border-strong hover:bg-surface-muted"
     >
       {mounted ? (
         isDark ? (

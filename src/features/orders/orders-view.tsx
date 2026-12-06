@@ -46,7 +46,7 @@ export function OrdersView() {
 
   if (loading) {
     return (
-      <div className="flex flex-col divide-y divide-black/10 dark:divide-white/15">
+      <div className="flex flex-col divide-y divide-border">
         {Array.from({ length: 4 }, (_, index) => (
           <div key={index} className="flex items-center justify-between py-3">
             <div className="flex flex-col gap-2">
@@ -63,19 +63,19 @@ export function OrdersView() {
     );
   }
   if (error) {
-    return <p className="text-red-600">{error}</p>;
+    return <p className="text-danger">{error}</p>;
   }
   if (orders.length === 0) {
     return <p>Замовлень ще немає.</p>;
   }
 
   return (
-    <ul className="flex flex-col divide-y divide-black/10 dark:divide-white/15">
+    <ul className="flex flex-col divide-y divide-border">
       {orders.map((order) => (
         <li key={order.id} className="flex items-center justify-between py-3">
           <div>
             <p className="font-mono text-sm">{order.id}</p>
-            <p className="text-sm text-black/60 dark:text-white/60">
+            <p className="text-sm text-muted">
               {new Date(order.createdAt).toLocaleString()}
             </p>
           </div>

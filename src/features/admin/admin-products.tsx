@@ -5,25 +5,23 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { TableRowsSkeleton } from '@/components/ui/skeleton';
+import { useToast } from '@/components/ui/toast';
 import type { Product } from '@/lib/api/types';
 import { formatMinor } from '@/lib/utils/money';
 import { productStatusLabel } from '@/lib/utils/labels';
-import { messageOf } from './use-async-message';
 import { catalogApi } from './products/products-api';
 
 export function AdminProducts() {
+  const toast = useToast();
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<Product | null>(null);
   const [deleting, setDeleting] = useState(false);
 
   async function reload(): Promise<void> {
-    try {
-      const page = await catalogApi.listProducts(100);
+    const page = await catalogApi.listProducts(100).catch(() => null);
+    if (page) {
       setProducts(page.items);
-    } catch (cause) {
-      setError(messageOf(cause, 'Не вдалося завантажити товари'));
     }
   }
 
@@ -38,7 +36,7 @@ export function AdminProducts() {
       })
       .catch((cause: unknown) => {
         if (active) {
-          setError(messageOf(cause, 'Не вдалося завантажити товари'));
+          toast.reportError(cause, 'Не вдалося завантажити товари');
         }
       })
       .finally(() => {
@@ -49,23 +47,24 @@ export function AdminProducts() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [toast]);
 
   async function confirmDelete(): Promise<void> {
     if (!pendingDelete) {
       return;
     }
     setDeleting(true);
-    setError(null);
-    try {
-      await catalogApi.archiveProduct(pendingDelete.id);
+    const ok = await toast.run(
+      async () => {
+        await catalogApi.archiveProduct(pendingDelete.id);
+        await reload();
+      },
+      { success: 'Товар архівовано', error: 'Не вдалося архівувати товар' },
+    );
+    if (ok) {
       setPendingDelete(null);
-      await reload();
-    } catch (cause) {
-      setError(messageOf(cause, 'Не вдалося архівувати товар'));
-    } finally {
-      setDeleting(false);
     }
+    setDeleting(false);
   }
 
   return (
@@ -73,20 +72,18 @@ export function AdminProducts() {
       <div>
         <Link
           href="/admin/products/new"
-          className="inline-flex w-fit items-center gap-2 rounded-md bg-foreground px-4 py-2 text-background"
+          className="inline-flex w-fit items-center gap-2 rounded-control bg-foreground px-4 py-2 text-background shadow-sm transition-colors hover:bg-foreground/90"
         >
           <Plus className="size-4" aria-hidden />
           Новий товар
         </Link>
       </div>
 
-      {error ? <p className="text-red-600">{error}</p> : null}
-
       {loading ? (
         <TableRowsSkeleton rows={5} cols={4} />
       ) : (
         <table className="w-full text-left text-sm">
-          <thead className="text-black/60 dark:text-white/60">
+          <thead className="text-muted">
             <tr>
               <th className="py-2">Назва</th>
               <th>Ціна</th>
@@ -94,7 +91,7 @@ export function AdminProducts() {
               <th></th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-black/10 dark:divide-white/15">
+          <tbody className="divide-y divide-border">
             {products.map((product) => (
               <tr key={product.id}>
                 <td className="py-2">{product.name}</td>
@@ -104,7 +101,7 @@ export function AdminProducts() {
                   <div className="flex justify-end gap-2">
                     <Link
                       href={`/admin/products/${product.id}/edit`}
-                      className="inline-flex items-center gap-1.5 rounded-md border border-black/15 px-3 py-1 hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
+                      className="inline-flex items-center gap-1.5 rounded-control border border-border px-3 py-1 transition-colors hover:border-border-strong hover:bg-surface-muted"
                     >
                       <Pencil className="size-4" aria-hidden />
                       Редагувати
@@ -112,7 +109,7 @@ export function AdminProducts() {
                     <button
                       type="button"
                       onClick={() => setPendingDelete(product)}
-                      className="inline-flex items-center gap-1.5 rounded-md border border-black/15 px-3 py-1 hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
+                      className="inline-flex items-center gap-1.5 rounded-control border border-border px-3 py-1 transition-colors hover:border-border-strong hover:bg-surface-muted"
                     >
                       <Archive className="size-4" aria-hidden />
                       Архівувати

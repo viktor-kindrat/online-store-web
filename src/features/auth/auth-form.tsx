@@ -2,10 +2,12 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { api, ApiError } from '@/lib/api/client';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { useToast } from '@/components/ui/toast';
+import { api } from '@/lib/api/client';
 import { useSession } from '@/features/auth/session';
 import type { UserView } from '@/lib/api/types';
 
@@ -28,8 +30,8 @@ interface AuthFormProps {
 
 export function AuthForm({ mode }: AuthFormProps) {
   const router = useRouter();
+  const toast = useToast();
   const { refresh } = useSession();
-  const [submitError, setSubmitError] = useState<string | null>(null);
   const {
     register,
     handleSubmit,
@@ -37,16 +39,14 @@ export function AuthForm({ mode }: AuthFormProps) {
   } = useForm<Credentials>({ resolver: zodResolver(credentialsSchema) });
 
   async function onSubmit(values: Credentials): Promise<void> {
-    setSubmitError(null);
-    try {
-      await api.post<UserView>(`/auth/${mode}`, values);
+    const ok = await toast.run(() => api.post<UserView>(`/auth/${mode}`, values), {
+      success: mode === 'login' ? 'Вітаємо знову!' : 'Акаунт створено',
+      error: 'Неочікувана помилка',
+    });
+    if (ok) {
       await refresh();
       router.push('/');
       router.refresh();
-    } catch (error) {
-      setSubmitError(
-        error instanceof ApiError ? error.message : 'Неочікувана помилка',
-      );
     }
   }
 
@@ -60,40 +60,31 @@ export function AuthForm({ mode }: AuthFormProps) {
       </h1>
       <label className="flex flex-col gap-1 text-sm">
         Email
-        <input
+        <Input
           type="email"
           autoComplete="email"
           maxLength={254}
-          className="rounded-md border border-black/15 px-3 py-2 dark:border-white/20"
           {...register('email')}
         />
         {errors.email ? (
-          <span className="text-red-600">{errors.email.message}</span>
+          <span className="text-danger">{errors.email.message}</span>
         ) : null}
       </label>
       <label className="flex flex-col gap-1 text-sm">
         Пароль
-        <input
+        <Input
           type="password"
           autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
           maxLength={100}
-          className="rounded-md border border-black/15 px-3 py-2 dark:border-white/20"
           {...register('password')}
         />
         {errors.password ? (
-          <span className="text-red-600">{errors.password.message}</span>
+          <span className="text-danger">{errors.password.message}</span>
         ) : null}
       </label>
-      {submitError ? (
-        <p className="text-sm text-red-600">{submitError}</p>
-      ) : null}
-      <button
-        type="submit"
-        disabled={isSubmitting}
-        className="rounded-md bg-foreground px-4 py-2 text-background disabled:opacity-60"
-      >
+      <Button type="submit" disabled={isSubmitting}>
         {mode === 'login' ? 'Увійти' : 'Створити акаунт'}
-      </button>
+      </Button>
     </form>
   );
 }

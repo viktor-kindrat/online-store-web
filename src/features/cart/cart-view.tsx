@@ -2,6 +2,7 @@
 
 import { ArrowRight, Trash2 } from 'lucide-react';
 import Link from 'next/link';
+import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatMinor } from '@/lib/utils/money';
 import { mediaUrl } from '@/lib/utils/media';
@@ -12,7 +13,7 @@ export function CartView() {
 
   if (!ready) {
     return (
-      <div className="flex flex-col divide-y divide-black/10 dark:divide-white/15">
+      <div className="flex flex-col divide-y divide-border">
         {Array.from({ length: 3 }, (_, index) => (
           <div key={index} className="flex items-center gap-4 py-3">
             <Skeleton className="h-12 w-12" />
@@ -38,7 +39,7 @@ export function CartView() {
 
   return (
     <section className="flex flex-col gap-4">
-      <ul className="flex flex-col divide-y divide-black/10 dark:divide-white/15">
+      <ul className="flex flex-col divide-y divide-border">
         {lines.map((line) => {
           const src = mediaUrl(line.imageUrl);
           return (
@@ -48,13 +49,13 @@ export function CartView() {
                 <img
                   src={src}
                   alt={line.name}
-                  className="h-12 w-12 rounded object-cover"
+                  className="h-12 w-12 rounded-control border border-border object-cover"
                 />
               ) : (
-                <span className="h-12 w-12 rounded bg-black/5 dark:bg-white/10" />
+                <span className="h-12 w-12 rounded-control bg-surface-muted" />
               )}
               <span className="flex-1">{line.name}</span>
-              <input
+              <Input
                 type="number"
                 min={1}
                 max={MAX_LINE_QUANTITY}
@@ -62,7 +63,7 @@ export function CartView() {
                 onChange={(event) =>
                   setQuantity(line.productId, Number(event.target.value))
                 }
-                className="w-20 rounded-md border border-black/15 px-2 py-1 dark:border-white/20"
+                className="w-20 px-2 py-1"
               />
               <span className="w-24 text-right">
                 {formatMinor(line.unitPriceMinor * line.quantity)}
@@ -72,7 +73,7 @@ export function CartView() {
                 onClick={() => removeItem(line.productId)}
                 aria-label="Видалити товар"
                 title="Видалити товар"
-                className="inline-flex items-center gap-1 text-sm text-red-600 hover:underline"
+                className="inline-flex items-center gap-1 text-sm text-danger hover:underline"
               >
                 <Trash2 className="size-4" aria-hidden />
                 Видалити
@@ -87,7 +88,7 @@ export function CartView() {
         </span>
         <Link
           href="/checkout"
-          className="inline-flex items-center gap-2 rounded-md bg-foreground px-4 py-2 text-background"
+          className="inline-flex items-center gap-2 rounded-control bg-foreground px-4 py-2 text-background shadow-sm transition-colors hover:bg-foreground/90"
         >
           Оформити замовлення
           <ArrowRight className="size-4" aria-hidden />

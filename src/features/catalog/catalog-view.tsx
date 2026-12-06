@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError } from '@/lib/api/client';
+import { Select } from '@/components/ui/select';
+import { useToast } from '@/components/ui/toast';
 import {
   ProductCardGridSkeleton,
   ProductCardSkeleton,
@@ -29,6 +31,7 @@ const SORT_OPTIONS: ReadonlyArray<{ value: string; label: string }> = [
 
 export function CatalogView() {
   const params = useParams();
+  const toast = useToast();
   const slug = typeof params.slug === 'string' ? params.slug : null;
 
   const [categories, setCategories] = useState<Category[]>([]);
@@ -160,17 +163,13 @@ export function CatalogView() {
         setLoadedCount(page);
       })
       .catch((cause: unknown) => {
-        setError(
-          cause instanceof ApiError
-            ? cause.message
-            : 'Не вдалося завантажити товари',
-        );
+        toast.reportError(cause, 'Не вдалося завантажити товари');
       })
       .finally(() => {
         loadingRef.current = false;
         setLoading(false);
       });
-  }, [loadedCount, totalPages, buildUrl]);
+  }, [loadedCount, totalPages, buildUrl, toast]);
 
   useEffect(() => {
     const sentinel = sentinelRef.current;
@@ -192,10 +191,10 @@ export function CatalogView() {
   const firstLoading = loading && loadedCount === 0;
 
   const pillClass = (isActive: boolean): string =>
-    `whitespace-nowrap rounded-full border px-3 py-1 text-sm transition ${
+    `whitespace-nowrap rounded-full border px-3 py-1 text-sm transition-colors ${
       isActive
         ? 'border-foreground bg-foreground text-background'
-        : 'border-black/15 hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10'
+        : 'border-border hover:border-border-strong hover:bg-surface-muted'
     }`;
 
   return (
@@ -212,7 +211,7 @@ export function CatalogView() {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="relative flex-1">
             <Search
-              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-black/40 dark:text-white/40"
+              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted"
               aria-hidden
             />
             <input
@@ -222,23 +221,22 @@ export function CatalogView() {
               onChange={(event) => setSearchInput(event.target.value)}
               placeholder="Пошук за назвою…"
               aria-label="Пошук товарів"
-              className="w-full rounded-md border border-black/15 py-2 pl-9 pr-3 dark:border-white/20"
+              className="w-full rounded-control border border-border bg-surface py-2 pl-9 pr-3 text-sm shadow-sm transition-colors placeholder:text-muted hover:border-border-strong focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/35"
             />
           </div>
           <label className="flex items-center gap-2 text-sm">
-            <span className="text-black/60 dark:text-white/60">Сортування</span>
-            <select
+            <span className="text-muted">Сортування</span>
+            <Select
               value={sort}
               onChange={(event) => setSort(event.target.value)}
               aria-label="Сортування"
-              className="rounded-md border border-black/15 px-3 py-2 dark:border-white/20"
             >
               {SORT_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>
                   {option.label}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -258,20 +256,18 @@ export function CatalogView() {
       </div>
 
       {slugMissing ? (
-        <p className="text-black/60 dark:text-white/60">
+        <p className="text-muted">
           Категорію не знайдено.{' '}
           <Link href="/" className="underline">
             До всіх товарів
           </Link>
         </p>
       ) : error && products.length === 0 ? (
-        <p className="text-red-600">{error}</p>
+        <p className="text-danger">{error}</p>
       ) : firstLoading ? (
         <ProductCardGridSkeleton count={6} />
       ) : products.length === 0 ? (
-        <p className="text-black/60 dark:text-white/60">
-          Нічого не знайдено за заданими умовами.
-        </p>
+        <p className="text-muted">Нічого не знайдено за заданими умовами.</p>
       ) : (
         <>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -281,18 +277,18 @@ export function CatalogView() {
                 <Link
                   key={product.id}
                   href={`/products/${product.id}`}
-                  className="flex flex-col overflow-hidden rounded-lg border border-black/10 transition hover:shadow-md dark:border-white/15"
+                  className="group flex flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-sm transition-all hover:-translate-y-0.5 hover:border-border-strong hover:shadow-md"
                 >
-                  <div className="aspect-square w-full overflow-hidden bg-black/5 dark:bg-white/10">
+                  <div className="aspect-square w-full overflow-hidden bg-surface-muted">
                     {image ? (
                       <img
                         src={image}
                         alt={product.name}
                         loading="lazy"
-                        className="h-full w-full object-cover"
+                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                       />
                     ) : (
-                      <div className="flex h-full w-full flex-col items-center justify-center gap-1 text-sm text-black/40 dark:text-white/40">
+                      <div className="flex h-full w-full flex-col items-center justify-center gap-1 text-sm text-muted">
                         <ImageOff className="size-6" aria-hidden />
                         Немає зображення
                       </div>
@@ -300,16 +296,17 @@ export function CatalogView() {
                   </div>
                   <div className="flex flex-1 flex-col gap-2 p-4">
                     <h2 className="font-medium">{product.name}</h2>
-                    <p className="flex-1 text-sm text-black/60 dark:text-white/60">
+                    <p className="flex-1 text-sm text-muted">
                       {excerpt(toPlainText(product.description), 110)}
                     </p>
-                    <p className="text-lg">{formatMinor(product.priceMinor)}</p>
+                    <p className="text-lg font-semibold">
+                      {formatMinor(product.priceMinor)}
+                    </p>
                   </div>
                 </Link>
               );
             })}
           </div>
-          {error ? <p className="text-red-600">{error}</p> : null}
           {loading && hasMore ? (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               <ProductCardSkeleton />

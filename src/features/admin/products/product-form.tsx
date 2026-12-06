@@ -2,6 +2,9 @@
 
 import { ImagePlus, Plus, Save, Trash2, X } from 'lucide-react';
 import { useRef, useState, type ReactNode } from 'react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
 import { RichTextEditor } from '@/features/admin/rich-text-editor';
 import type { Category, ProductStatus } from '@/lib/api/types';
 import { productStatusLabel } from '@/lib/utils/labels';
@@ -28,7 +31,6 @@ interface ProductFormProps {
   submitLabel: string;
   submittingLabel: string;
   submitting: boolean;
-  error: string | null;
   onSubmit: (values: ProductFormValues, imageFile: File | null) => void;
   onCancel: () => void;
 }
@@ -42,7 +44,6 @@ export function ProductForm({
   submitLabel,
   submittingLabel,
   submitting,
-  error,
   onSubmit,
   onCancel,
 }: ProductFormProps): ReactNode {
@@ -113,102 +114,95 @@ export function ProductForm({
     );
   }
 
-  const shownError = localError ?? error;
+  const shownError = localError;
 
   return (
     <div className="flex max-w-3xl flex-col gap-4">
       <div className="flex flex-wrap items-end gap-3">
-        <select
+        <Select
           value={categoryId}
           onChange={(event) => setCategoryId(event.target.value)}
           aria-label="Категорія"
-          className="rounded-md border border-black/15 px-3 py-2 dark:border-white/20"
         >
           {categories.map((category) => (
             <option key={category.id} value={category.id}>
               {category.name}
             </option>
           ))}
-        </select>
-        <input
+        </Select>
+        <Input
           placeholder="Назва"
           value={name}
           maxLength={200}
           onChange={(event) => setName(event.target.value)}
-          className="rounded-md border border-black/15 px-3 py-2 dark:border-white/20"
         />
-        <input
+        <Input
           type="number"
           min={0}
           placeholder="Ціна (в копійках)"
           value={priceMinor}
           onChange={(event) => setPriceMinor(event.target.value)}
-          className="w-36 rounded-md border border-black/15 px-3 py-2 dark:border-white/20"
+          className="w-36"
         />
         {isEditing ? (
-          <select
+          <Select
             value={status}
             onChange={(event) => setStatus(event.target.value as ProductStatus)}
             aria-label="Статус"
-            className="rounded-md border border-black/15 px-3 py-2 dark:border-white/20"
           >
             {PRODUCT_STATUSES.map((value) => (
               <option key={value} value={value}>
                 {productStatusLabel(value)}
               </option>
             ))}
-          </select>
+          </Select>
         ) : null}
       </div>
 
       <div className="flex flex-col gap-1">
-        <span className="text-sm text-black/60 dark:text-white/60">
-          Опис
-        </span>
+        <span className="text-sm text-muted">Опис</span>
         <RichTextEditor value={description} onChange={setDescription} />
       </div>
 
       <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between">
-          <span className="text-sm text-black/60 dark:text-white/60">
-            Характеристики
-          </span>
-          <button
-            type="button"
+          <span className="text-sm text-muted">Характеристики</span>
+          <Button
+            variant="outline"
+            size="sm"
             onClick={addAttribute}
             disabled={attributes.length >= MAX_ATTRIBUTES}
-            className="inline-flex items-center gap-1.5 rounded-md border border-black/15 px-3 py-1 text-sm hover:bg-black/5 disabled:opacity-50 dark:border-white/20 dark:hover:bg-white/10"
           >
             <Plus className="size-4" aria-hidden />
             Додати характеристику
-          </button>
+          </Button>
         </div>
         {attributes.map((row, index) => (
           <div key={index} className="flex items-center gap-2">
-            <input
+            <Input
               placeholder="Назва"
               value={row.name}
               maxLength={100}
               onChange={(event) =>
                 updateAttribute(index, 'name', event.target.value)
               }
-              className="w-48 rounded-md border border-black/15 px-3 py-2 dark:border-white/20"
+              className="w-48"
             />
-            <input
+            <Input
               placeholder="Значення"
               value={row.value}
               maxLength={500}
               onChange={(event) =>
                 updateAttribute(index, 'value', event.target.value)
               }
-              className="flex-1 rounded-md border border-black/15 px-3 py-2 dark:border-white/20"
+              className="flex-1"
             />
             <button
               type="button"
               onClick={() => removeAttribute(index)}
               aria-label="Видалити характеристику"
               title="Видалити характеристику"
-              className="inline-flex items-center gap-1 text-sm text-red-600 hover:underline"
+              className="inline-flex items-center gap-1 text-sm text-danger hover:underline"
             >
               <Trash2 className="size-4" aria-hidden />
               Видалити
@@ -218,9 +212,9 @@ export function ProductForm({
       </div>
 
       <div className="flex flex-col gap-2">
-        <span className="text-sm text-black/60 dark:text-white/60">
+        <span className="text-sm text-muted">
           Зображення товару{' '}
-          {imageRequired ? <span className="text-red-600">*</span> : null}
+          {imageRequired ? <span className="text-danger">*</span> : null}
         </span>
         <div className="flex items-center gap-4">
           {preview ? (
@@ -228,21 +222,20 @@ export function ProductForm({
             <img
               src={preview}
               alt="Перегляд"
-              className="h-20 w-20 rounded-md border border-black/10 object-cover dark:border-white/15"
+              className="h-20 w-20 rounded-control border border-border object-cover"
             />
           ) : (
-            <div className="flex h-20 w-20 items-center justify-center rounded-md border border-dashed border-black/20 text-black/30 dark:border-white/25 dark:text-white/30">
+            <div className="flex h-20 w-20 items-center justify-center rounded-control border border-dashed border-border-strong text-muted">
               <ImagePlus className="size-6" aria-hidden />
             </div>
           )}
-          <button
-            type="button"
+          <Button
+            variant="outline"
             onClick={() => fileInputRef.current?.click()}
-            className="inline-flex items-center gap-1.5 rounded-md border border-black/15 px-3 py-2 text-sm hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
           >
             <ImagePlus className="size-4" aria-hidden />
             {imageFile || isEditing ? 'Змінити зображення' : 'Вибрати зображення'}
-          </button>
+          </Button>
           <input
             ref={fileInputRef}
             type="file"
@@ -253,31 +246,26 @@ export function ProductForm({
         </div>
       </div>
 
-      {shownError ? <p className="text-red-600">{shownError}</p> : null}
+      {shownError ? <p className="text-danger">{shownError}</p> : null}
 
       <div className="flex items-center gap-2">
-        <button
-          type="button"
-          onClick={handleSubmit}
-          disabled={submitting}
-          className="inline-flex w-fit items-center gap-2 rounded-md bg-foreground px-4 py-2 text-background disabled:cursor-not-allowed disabled:opacity-50"
-        >
+        <Button onClick={handleSubmit} disabled={submitting} className="w-fit">
           {isEditing ? (
             <Save className="size-4" aria-hidden />
           ) : (
             <Plus className="size-4" aria-hidden />
           )}
           {submitting ? submittingLabel : submitLabel}
-        </button>
-        <button
-          type="button"
+        </Button>
+        <Button
+          variant="outline"
           onClick={onCancel}
           disabled={submitting}
-          className="inline-flex w-fit items-center gap-1.5 rounded-md border border-black/15 px-4 py-2 text-sm hover:bg-black/5 disabled:opacity-50 dark:border-white/20 dark:hover:bg-white/10"
+          className="w-fit"
         >
           <X className="size-4" aria-hidden />
           Скасувати
-        </button>
+        </Button>
       </div>
     </div>
   );

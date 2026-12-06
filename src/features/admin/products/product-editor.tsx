@@ -3,9 +3,10 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useToast } from '@/components/ui/toast';
 import type { Category } from '@/lib/api/types';
 import { mediaUrl } from '@/lib/utils/media';
-import { messageOf } from '../use-async-message';
+import { errorMessage } from '@/lib/utils/errors';
 import { ProductForm, type ProductFormValues } from './product-form';
 import { catalogApi } from './products-api';
 import {
@@ -35,6 +36,7 @@ function FormSkeleton(): ReactNode {
 
 export function ProductEditor({ productId }: { productId?: string }): ReactNode {
   const router = useRouter();
+  const toast = useToast();
   const strategy: ProductSubmitStrategy = useMemo(
     () => (productId ? editProductStrategy(productId) : createProductStrategy()),
     [productId],
@@ -47,7 +49,6 @@ export function ProductEditor({ productId }: { productId?: string }): ReactNode 
   const [initialImageUrl, setInitialImageUrl] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [submitError, setSubmitError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -83,7 +84,7 @@ export function ProductEditor({ productId }: { productId?: string }): ReactNode 
         }
       } catch (cause) {
         if (active) {
-          setLoadError(messageOf(cause, 'Не вдалося завантажити товар'));
+          setLoadError(errorMessage(cause, 'Не вдалося завантажити товар'));
         }
       }
     }
@@ -97,20 +98,21 @@ export function ProductEditor({ productId }: { productId?: string }): ReactNode 
     values: ProductFormValues,
     imageFile: File | null,
   ): Promise<void> {
-    setSubmitError(null);
     setSubmitting(true);
-    try {
-      await strategy.submit(values, imageFile);
+    const ok = await toast.run(() => strategy.submit(values, imageFile), {
+      success: strategy.mode === 'edit' ? 'Товар збережено' : 'Товар створено',
+      error: 'Не вдалося зберегти товар',
+    });
+    if (ok) {
       router.push('/admin/products');
       router.refresh();
-    } catch (cause) {
-      setSubmitError(messageOf(cause, 'Не вдалося зберегти товар'));
+    } else {
       setSubmitting(false);
     }
   }
 
   if (loadError) {
-    return <p className="text-red-600">{loadError}</p>;
+    return <p className="text-danger">{loadError}</p>;
   }
   if (!initialValues) {
     return <FormSkeleton />;
@@ -126,7 +128,6 @@ export function ProductEditor({ productId }: { productId?: string }): ReactNode 
       submitLabel={strategy.submitLabel}
       submittingLabel={strategy.submittingLabel}
       submitting={submitting}
-      error={submitError}
       onSubmit={(values, imageFile) => void handleSubmit(values, imageFile)}
       onCancel={() => router.push('/admin/products')}
     />

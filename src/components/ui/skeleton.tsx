@@ -4,14 +4,14 @@ export function Skeleton({ className = '' }: { className?: string }): ReactNode 
   return (
     <div
       aria-hidden
-      className={`animate-pulse rounded bg-black/10 dark:bg-white/10 ${className}`}
+      className={`animate-pulse rounded bg-surface-muted ${className}`}
     />
   );
 }
 
 export function ProductCardSkeleton(): ReactNode {
   return (
-    <div className="flex flex-col overflow-hidden rounded-lg border border-black/10 dark:border-white/15">
+    <div className="flex flex-col overflow-hidden rounded-xl border border-border bg-surface">
       <Skeleton className="aspect-square w-full rounded-none" />
       <div className="flex flex-col gap-2 p-4">
         <Skeleton className="h-4 w-3/4" />

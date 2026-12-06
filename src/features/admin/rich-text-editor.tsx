@@ -12,6 +12,8 @@ import {
   Underline as UnderlineIcon,
 } from 'lucide-react';
 import { useEffect, useRef, type ReactNode } from 'react';
+import { Select } from '@/components/ui/select';
+import { useToast } from '@/components/ui/toast';
 import { mediaUrl } from '@/lib/utils/media';
 
 const API_BASE =
@@ -101,10 +103,10 @@ function ToolbarButton({ active, onClick, title, children }: ToolbarButtonProps)
       aria-pressed={active ?? false}
       onMouseDown={(event) => event.preventDefault()}
       onClick={onClick}
-      className={`inline-flex items-center justify-center rounded border p-1.5 text-sm ${
+      className={`inline-flex items-center justify-center rounded-control border p-1.5 text-sm transition-colors ${
         active
           ? 'border-foreground bg-foreground text-background'
-          : 'border-black/15 hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10'
+          : 'border-border hover:border-border-strong hover:bg-surface-muted'
       }`}
     >
       {children}
@@ -118,6 +120,7 @@ interface RichTextEditorProps {
 }
 
 export function RichTextEditor({ value, onChange }: RichTextEditorProps) {
+  const toast = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const editor = useEditor({
@@ -137,7 +140,7 @@ export function RichTextEditor({ value, onChange }: RichTextEditorProps) {
     editorProps: {
       attributes: {
         class:
-          'min-h-40 rounded-b-md border border-t-0 border-black/15 px-3 py-2 focus:outline-none dark:border-white/20 prose dark:prose-invert max-w-none',
+          'min-h-40 rounded-b-control border border-t-0 border-border px-3 py-2 focus:outline-none prose dark:prose-invert max-w-none',
       },
     },
     onUpdate: ({ editor: current }) => {
@@ -153,7 +156,7 @@ export function RichTextEditor({ value, onChange }: RichTextEditorProps) {
 
   if (!editor) {
     return (
-      <div className="min-h-40 rounded-md border border-black/15 dark:border-white/20" />
+      <div className="min-h-40 rounded-control border border-border" />
     );
   }
 
@@ -183,17 +186,21 @@ export function RichTextEditor({ value, onChange }: RichTextEditorProps) {
     if (!file) {
       return;
     }
-    try {
-      const src = await uploadImage(file);
-      editor?.chain().focus().setImage({ src }).run();
-    } catch {
-      window.alert('Не вдалося завантажити зображення');
-    }
+    await toast.run(
+      async () => {
+        const src = await uploadImage(file);
+        editor?.chain().focus().setImage({ src }).run();
+      },
+      {
+        success: 'Зображення завантажено',
+        error: 'Не вдалося завантажити зображення',
+      },
+    );
   }
 
   return (
     <div className="flex flex-col">
-      <div className="flex flex-wrap items-center gap-1 rounded-t-md border border-black/15 bg-black/5 px-2 py-2 dark:border-white/20 dark:bg-white/5">
+      <div className="flex flex-wrap items-center gap-1 rounded-t-control border border-border bg-surface-muted px-2 py-2">
         <ToolbarButton
           title="Жирний"
           active={editor.isActive('bold')}
@@ -222,9 +229,9 @@ export function RichTextEditor({ value, onChange }: RichTextEditorProps) {
         >
           <Link2 className="size-4" aria-hidden />
         </ToolbarButton>
-        <select
+        <Select
+          selectSize="sm"
           aria-label="Розмір шрифту"
-          className="rounded border border-black/15 px-2 py-1 text-sm dark:border-white/20"
           value={(editor.getAttributes('textStyle').fontSize as string) ?? ''}
           onChange={(event) => {
             const size = event.target.value;
@@ -241,22 +248,22 @@ export function RichTextEditor({ value, onChange }: RichTextEditorProps) {
               {size}
             </option>
           ))}
-        </select>
+        </Select>
         <button
           type="button"
           title="Вставити зображення"
           aria-label="Вставити зображення"
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => fileInputRef.current?.click()}
-          className="inline-flex items-center gap-1.5 rounded border border-black/15 px-2 py-1.5 text-sm hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
+          className="inline-flex items-center gap-1.5 rounded-control border border-border px-2 py-1.5 text-sm transition-colors hover:border-border-strong hover:bg-surface-muted"
         >
           <ImagePlus className="size-4" aria-hidden />
           Зображення
         </button>
         {editor.isActive('image') ? (
-          <select
+          <Select
+            selectSize="sm"
             aria-label="Ширина зображення"
-            className="rounded border border-black/15 px-2 py-1 text-sm dark:border-white/20"
             value={(editor.getAttributes('image').width as string) ?? ''}
             onChange={(event) =>
               editor
@@ -272,7 +279,7 @@ export function RichTextEditor({ value, onChange }: RichTextEditorProps) {
                 {width}
               </option>
             ))}
-          </select>
+          </Select>
         ) : null}
         <input
           ref={fileInputRef}

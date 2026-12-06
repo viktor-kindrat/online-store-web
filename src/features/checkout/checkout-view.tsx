@@ -3,7 +3,11 @@
 import { CheckCircle2, CreditCard } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useToast } from '@/components/ui/toast';
 import { api, ApiError } from '@/lib/api/client';
 import { useSession } from '@/features/auth/session';
 import { useCart } from '@/features/cart/cart-store';
@@ -42,6 +46,7 @@ function submitWayForPay(payment: PaymentInitiatedView): void {
 export function CheckoutView() {
   const { user, loading, refresh } = useSession();
   const { lines, subtotalMinor, ready, clear } = useCart();
+  const toast = useToast();
 
   const [methods, setMethods] = useState<DeliveryMethod[]>([]);
   const [deliveryMethod, setDeliveryMethod] =
@@ -51,13 +56,11 @@ export function CheckoutView() {
   const [postalCode, setPostalCode] = useState('');
   const [order, setOrder] = useState<OrderView | null>(null);
   const [payment, setPayment] = useState<PaymentInitiatedView | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [placing, setPlacing] = useState(false);
 
   const [authMode, setAuthMode] = useState<AuthMode>('register');
   const [authEmail, setAuthEmail] = useState('');
   const [authPassword, setAuthPassword] = useState('');
-  const [authError, setAuthError] = useState<string | null>(null);
   const [authSubmitting, setAuthSubmitting] = useState(false);
 
   useEffect(() => {
@@ -69,34 +72,36 @@ export function CheckoutView() {
           setMethods(loaded);
         }
       })
-      .catch(() => undefined);
+      .catch((cause: unknown) => {
+        if (active) {
+          toast.reportError(cause, 'Не вдалося завантажити доставку');
+        }
+      });
     return () => {
       active = false;
     };
-  }, []);
+  }, [toast]);
 
   async function authenticate(): Promise<void> {
-    setAuthError(null);
     setAuthSubmitting(true);
-    try {
-      await api.post(`/auth/${authMode}`, {
-        email: authEmail,
-        password: authPassword,
-      });
+    const ok = await toast.run(
+      () =>
+        api.post(`/auth/${authMode}`, {
+          email: authEmail,
+          password: authPassword,
+        }),
+      {
+        success: authMode === 'login' ? 'Вітаємо знову!' : 'Акаунт створено',
+        error: 'Не вдалося автентифікуватися',
+      },
+    );
+    if (ok) {
       await refresh();
-    } catch (cause) {
-      setAuthError(
-        cause instanceof ApiError
-          ? cause.message
-          : 'Не вдалося автентифікуватися',
-      );
-    } finally {
-      setAuthSubmitting(false);
     }
+    setAuthSubmitting(false);
   }
 
   async function placeOrder(): Promise<void> {
-    setError(null);
     setPlacing(true);
     try {
       for (const line of lines) {
@@ -111,17 +116,14 @@ export function CheckoutView() {
       });
       clear();
       setOrder(placed);
+      toast.success('Замовлення оформлено');
     } catch (cause) {
       if (cause instanceof ApiError && cause.status === 401) {
         await refresh();
-        setError('Сесія завершилася — увійдіть знову.');
+        toast.error('Сесія завершилася — увійдіть знову.');
         return;
       }
-      setError(
-        cause instanceof ApiError
-          ? cause.message
-          : 'Не вдалося оформити замовлення',
-      );
+      toast.reportError(cause, 'Не вдалося оформити замовлення');
     } finally {
       setPlacing(false);
     }
@@ -131,7 +133,6 @@ export function CheckoutView() {
     if (!order) {
       return;
     }
-    setError(null);
     try {
       const initiated = await api.post<PaymentInitiatedView>(
         `/orders/${order.id}/payments`,
@@ -139,11 +140,11 @@ export function CheckoutView() {
       setPayment(initiated);
       if (initiated.method === 'POST' && initiated.formFields) {
         submitWayForPay(initiated);
+      } else {
+        toast.success('Платіж ініційовано');
       }
     } catch (cause) {
-      setError(
-        cause instanceof ApiError ? cause.message : 'Не вдалося здійснити оплату',
-      );
+      toast.reportError(cause, 'Не вдалося здійснити оплату');
     }
   }
 
@@ -163,35 +164,30 @@ export function CheckoutView() {
   if (order) {
     return (
       <section className="flex flex-col gap-4">
-        <p className="inline-flex items-center gap-2 text-green-700">
+        <p className="inline-flex items-center gap-2 text-success">
           <CheckCircle2 className="size-5" aria-hidden />
           Замовлення {order.id} створено — {orderStatusLabel(order.status)}
         </p>
         <p className="text-lg">Сума: {formatMinor(order.totalMinor)}</p>
         {payment ? (
-          <div className="rounded-md border border-black/10 p-4 dark:border-white/15">
+          <div className="rounded-control border border-border bg-surface p-4">
             {payment.method === 'POST' ? (
               <p>Перенаправлення до платіжного сервісу…</p>
             ) : (
               <>
                 <p>Номер платежу: {payment.providerReference}</p>
-                <p className="break-all text-sm text-black/60 dark:text-white/60">
+                <p className="break-all text-sm text-muted">
                   Перенаправлення: {payment.redirectUrl}
                 </p>
               </>
             )}
           </div>
         ) : (
-          <button
-            type="button"
-            onClick={() => void pay()}
-            className="inline-flex w-fit items-center gap-2 rounded-md bg-foreground px-4 py-2 text-background"
-          >
+          <Button onClick={() => void pay()} className="w-fit">
             <CreditCard className="size-4" aria-hidden />
             Сплатити
-          </button>
+          </Button>
         )}
-        {error ? <p className="text-red-600">{error}</p> : null}
       </section>
     );
   }
@@ -212,7 +208,7 @@ export function CheckoutView() {
       <section className="flex max-w-md flex-col gap-4">
         <div>
           <h1 className="text-xl font-semibold">Оформлення замовлення</h1>
-          <p className="text-sm text-black/60 dark:text-white/60">
+          <p className="text-sm text-muted">
             Створіть обліковий запис або увійдіть, щоб завершити замовлення.
           </p>
         </div>
@@ -220,10 +216,10 @@ export function CheckoutView() {
           <button
             type="button"
             onClick={() => setAuthMode('register')}
-            className={`rounded-md border px-3 py-1 ${
+            className={`rounded-control border px-3 py-1 transition-colors ${
               authMode === 'register'
                 ? 'border-foreground bg-foreground text-background'
-                : 'border-black/15 dark:border-white/20'
+                : 'border-border hover:border-border-strong hover:bg-surface-muted'
             }`}
           >
             Створити акаунт
@@ -231,25 +227,24 @@ export function CheckoutView() {
           <button
             type="button"
             onClick={() => setAuthMode('login')}
-            className={`rounded-md border px-3 py-1 ${
+            className={`rounded-control border px-3 py-1 transition-colors ${
               authMode === 'login'
                 ? 'border-foreground bg-foreground text-background'
-                : 'border-black/15 dark:border-white/20'
+                : 'border-border hover:border-border-strong hover:bg-surface-muted'
             }`}
           >
             Увійти
           </button>
         </div>
-        <input
+        <Input
           type="email"
           autoComplete="email"
           placeholder="Email"
           value={authEmail}
           maxLength={254}
           onChange={(event) => setAuthEmail(event.target.value)}
-          className="rounded-md border border-black/15 px-3 py-2 dark:border-white/20"
         />
-        <input
+        <Input
           type="password"
           autoComplete={
             authMode === 'login' ? 'current-password' : 'new-password'
@@ -258,19 +253,12 @@ export function CheckoutView() {
           value={authPassword}
           maxLength={100}
           onChange={(event) => setAuthPassword(event.target.value)}
-          className="rounded-md border border-black/15 px-3 py-2 dark:border-white/20"
         />
-        {authError ? <p className="text-sm text-red-600">{authError}</p> : null}
-        <button
-          type="button"
-          disabled={authSubmitting}
-          onClick={() => void authenticate()}
-          className="rounded-md bg-foreground px-4 py-2 text-background disabled:opacity-60"
-        >
+        <Button disabled={authSubmitting} onClick={() => void authenticate()}>
           {authMode === 'login'
             ? 'Увійти та продовжити'
             : 'Створити акаунт та продовжити'}
-        </button>
+        </Button>
       </section>
     );
   }
@@ -278,60 +266,49 @@ export function CheckoutView() {
   return (
     <section className="flex max-w-md flex-col gap-4">
       <h1 className="text-xl font-semibold">Оформлення замовлення</h1>
-      <p className="text-sm text-black/60 dark:text-white/60">
-        Ви увійшли як {user.email}
-      </p>
+      <p className="text-sm text-muted">Ви увійшли як {user.email}</p>
       <label className="flex flex-col gap-1 text-sm">
         Спосіб доставки
-        <select
+        <Select
+          fullWidth
           value={deliveryMethod}
           onChange={(event) =>
             setDeliveryMethod(event.target.value as DeliveryMethodCode)
           }
-          className="rounded-md border border-black/15 px-3 py-2 dark:border-white/20"
         >
           {methods.map((method) => (
             <option key={method.code} value={method.code}>
               {deliveryMethodLabel(method.code)} ({formatMinor(method.feeMinor)})
             </option>
           ))}
-        </select>
+        </Select>
       </label>
-      <input
+      <Input
         placeholder="Місто"
         value={city}
         maxLength={200}
         onChange={(event) => setCity(event.target.value)}
-        className="rounded-md border border-black/15 px-3 py-2 dark:border-white/20"
       />
-      <input
+      <Input
         placeholder="Вулиця"
         value={street}
         maxLength={200}
         onChange={(event) => setStreet(event.target.value)}
-        className="rounded-md border border-black/15 px-3 py-2 dark:border-white/20"
       />
-      <input
+      <Input
         placeholder="Поштовий індекс"
         value={postalCode}
         maxLength={20}
         onChange={(event) => setPostalCode(event.target.value)}
-        className="rounded-md border border-black/15 px-3 py-2 dark:border-white/20"
       />
       <div className="flex items-center justify-between text-sm">
-        <span className="text-black/60 dark:text-white/60">Разом</span>
+        <span className="text-muted">Разом</span>
         <span>{formatMinor(subtotalMinor)}</span>
       </div>
-      {error ? <p className="text-red-600">{error}</p> : null}
-      <button
-        type="button"
-        disabled={placing}
-        onClick={() => void placeOrder()}
-        className="inline-flex items-center justify-center gap-2 rounded-md bg-foreground px-4 py-2 text-background disabled:opacity-60"
-      >
+      <Button disabled={placing} onClick={() => void placeOrder()}>
         <CheckCircle2 className="size-4" aria-hidden />
         {placing ? 'Оформлення…' : 'Оформити замовлення'}
-      </button>
+      </Button>
     </section>
   );
 }
