@@ -3,6 +3,12 @@ const BASE_URL =
 const CSRF_COOKIE = 'csrf_token';
 const CSRF_HEADER = 'X-CSRF-Token';
 const UNSAFE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+const NO_REFRESH_PATHS = new Set([
+  '/auth/refresh',
+  '/auth/login',
+  '/auth/register',
+  '/auth/logout',
+]);
 
 export class ApiError extends Error {
   constructor(
@@ -41,9 +47,31 @@ async function ensureCsrfToken(): Promise<string | undefined> {
   }
 }
 
+let refreshInFlight: Promise<boolean> | null = null;
+
+async function refreshSession(): Promise<boolean> {
+  if (!refreshInFlight) {
+    refreshInFlight = fetch(`${BASE_URL}/auth/refresh`, {
+      method: 'POST',
+      credentials: 'include',
+    })
+      .then((response) => response.ok)
+      .catch(() => false);
+  }
+  const pending = refreshInFlight;
+  try {
+    return await pending;
+  } finally {
+    if (refreshInFlight === pending) {
+      refreshInFlight = null;
+    }
+  }
+}
+
 async function request<TResponse>(
   path: string,
   init?: RequestInit,
+  allowRefresh = true,
 ): Promise<TResponse> {
   const method = (init?.method ?? 'GET').toUpperCase();
   const headers: Record<string, string> = {
@@ -61,6 +89,14 @@ async function request<TResponse>(
     ...init,
     headers,
   });
+  if (
+    response.status === 401 &&
+    allowRefresh &&
+    !NO_REFRESH_PATHS.has(path) &&
+    (await refreshSession())
+  ) {
+    return request<TResponse>(path, init, false);
+  }
   if (response.status === 204) {
     return undefined as TResponse;
   }
