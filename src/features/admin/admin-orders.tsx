@@ -10,12 +10,14 @@ import type { OrderStatus, OrderView } from '@/lib/api/types';
 import { formatMinor } from '@/lib/utils/money';
 import { orderStatusLabel } from '@/lib/utils/labels';
 
-const NEXT_STATUSES: OrderStatus[] = [
-  'PROCESSING',
-  'SHIPPED',
-  'DELIVERED',
-  'CANCELLED',
-];
+const ADMIN_STATUS_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
+  PENDING_PAYMENT: ['CANCELLED'],
+  PAID: ['PROCESSING'],
+  PROCESSING: ['SHIPPED'],
+  SHIPPED: ['DELIVERED'],
+  DELIVERED: [],
+  CANCELLED: [],
+};
 
 export function AdminOrders() {
   const toast = useToast();
@@ -78,43 +80,55 @@ export function AdminOrders() {
           <tr>
             <th className="py-2">Замовлення</th>
             <th>Статус</th>
-            <th className="text-right">Сума</th>
-            <th>Змінити</th>
+            <th className="pr-6 text-right">Сума</th>
+            <th className="text-right">Змінити</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-border">
-          {orders.map((order) => (
-            <tr key={order.id}>
-              <td className="py-2 font-mono text-xs">{order.id.slice(0, 8)}</td>
-              <td>
-                <Badge tone={orderStatusTone(order.status)}>
-                  {orderStatusLabel(order.status)}
-                </Badge>
-              </td>
-              <td className="text-right tabular-nums font-semibold">
-                {formatMinor(order.totalMinor)}
-              </td>
-              <td>
-                <Select
-                  selectSize="sm"
-                  aria-label="Змінити статус"
-                  defaultValue=""
-                  onChange={(event) => {
-                    if (event.target.value) {
-                      void changeStatus(order.id, event.target.value as OrderStatus);
-                    }
-                  }}
-                >
-                  <option value="">—</option>
-                  {NEXT_STATUSES.map((status) => (
-                    <option key={status} value={status}>
-                      {orderStatusLabel(status)}
-                    </option>
-                  ))}
-                </Select>
-              </td>
-            </tr>
-          ))}
+          {orders.map((order) => {
+            const nextStatuses = ADMIN_STATUS_TRANSITIONS[order.status];
+            return (
+              <tr key={order.id}>
+                <td className="py-2 font-mono text-xs">{order.id.slice(0, 8)}</td>
+                <td>
+                  <Badge tone={orderStatusTone(order.status)}>
+                    {orderStatusLabel(order.status)}
+                  </Badge>
+                </td>
+                <td className="pr-6 text-right tabular-nums font-semibold">
+                  {formatMinor(order.totalMinor)}
+                </td>
+                <td className="text-right">
+                  <div className="flex justify-end">
+                    {nextStatuses.length === 0 ? (
+                      <span className="text-muted">—</span>
+                    ) : (
+                      <Select
+                        selectSize="sm"
+                        aria-label="Змінити статус"
+                        value=""
+                        onChange={(event) => {
+                          if (event.target.value) {
+                            void changeStatus(
+                              order.id,
+                              event.target.value as OrderStatus,
+                            );
+                          }
+                        }}
+                      >
+                        <option value="">—</option>
+                        {nextStatuses.map((status) => (
+                          <option key={status} value={status}>
+                            {orderStatusLabel(status)}
+                          </option>
+                        ))}
+                      </Select>
+                    )}
+                  </div>
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </section>
