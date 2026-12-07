@@ -95,15 +95,18 @@ export function AdminOrders() {
                     {orderStatusLabel(order.status)}
                   </Badge>
                 </td>
-                <td className="pr-6 text-right tabular-nums font-semibold">
+                <td className="py-2 pr-6 text-right tabular-nums font-semibold">
                   {formatMinor(order.totalMinor)}
                 </td>
-                <td className="text-right">
-                  <div className="flex justify-end">
+                <td className="py-2 text-right">
+                  <div className="ml-auto w-44">
                     {nextStatuses.length === 0 ? (
-                      <span className="text-muted">—</span>
+                      <span className="block py-1.5 pl-2.5 text-left text-muted">
+                        —
+                      </span>
                     ) : (
                       <Select
+                        fullWidth
                         selectSize="sm"
                         aria-label="Змінити статус"
                         value=""
