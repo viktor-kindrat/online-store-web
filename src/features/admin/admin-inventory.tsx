@@ -111,18 +111,20 @@ export function AdminInventory() {
           <thead className="text-muted">
             <tr>
               <th className="py-2">Товар</th>
-              <th className="text-right">На складі</th>
-              <th className="text-right">Зарезервовано</th>
-              <th className="text-right">Доступно</th>
+              <th className="pl-6 text-right">На складі</th>
+              <th className="pl-6 text-right">Зарезервовано</th>
+              <th className="pl-6 text-right">Доступно</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
             {balances.map((balance) => (
               <tr key={balance.productId}>
                 <td className="py-2">{nameOf(balance.productId)}</td>
-                <td className="text-right tabular-nums">{balance.onHand}</td>
-                <td className="text-right tabular-nums">{balance.reserved}</td>
-                <td className="text-right tabular-nums">{balance.available}</td>
+                <td className="pl-6 text-right tabular-nums">{balance.onHand}</td>
+                <td className="pl-6 text-right tabular-nums">{balance.reserved}</td>
+                <td className="pl-6 text-right tabular-nums">
+                  {balance.available}
+                </td>
               </tr>
             ))}
           </tbody>

@@ -106,16 +106,16 @@ export function AdminReports() {
             <thead className="text-muted">
               <tr>
                 <th className="py-2">Категорія</th>
-                <th className="text-right">Одиниць</th>
-                <th className="text-right">Дохід</th>
+                <th className="pl-6 text-right">Одиниць</th>
+                <th className="pl-6 text-right">Дохід</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
               {byCategory.map((row) => (
                 <tr key={row.categoryId}>
                   <td className="py-2">{row.categoryName}</td>
-                  <td className="text-right tabular-nums">{row.unitsSold}</td>
-                  <td className="text-right tabular-nums font-semibold">
+                  <td className="pl-6 text-right tabular-nums">{row.unitsSold}</td>
+                  <td className="pl-6 text-right tabular-nums font-semibold">
                     {formatMinor(row.revenueMinor)}
                   </td>
                 </tr>
@@ -134,16 +134,16 @@ export function AdminReports() {
             <thead className="text-muted">
               <tr>
                 <th className="py-2">Товар</th>
-                <th className="text-right">Одиниць</th>
-                <th className="text-right">Дохід</th>
+                <th className="pl-6 text-right">Одиниць</th>
+                <th className="pl-6 text-right">Дохід</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
               {topProducts.map((row) => (
                 <tr key={row.productId}>
                   <td className="py-2">{row.productName}</td>
-                  <td className="text-right tabular-nums">{row.unitsSold}</td>
-                  <td className="text-right tabular-nums font-semibold">
+                  <td className="pl-6 text-right tabular-nums">{row.unitsSold}</td>
+                  <td className="pl-6 text-right tabular-nums font-semibold">
                     {formatMinor(row.revenueMinor)}
                   </td>
                 </tr>

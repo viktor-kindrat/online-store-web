@@ -117,9 +117,9 @@ export function AdminPromotions() {
           <tr>
             <th className="py-2">Код</th>
             <th>Тип</th>
-            <th className="text-right">Значення</th>
-            <th className="text-right">Мін. сума</th>
-            <th className="text-right">Ліміт</th>
+            <th className="pl-6 text-right">Значення</th>
+            <th className="pl-6 text-right">Мін. сума</th>
+            <th className="pl-6 text-right">Ліміт</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-border">
@@ -127,15 +127,17 @@ export function AdminPromotions() {
             <tr key={promotion.id}>
               <td className="py-2 font-mono">{promotion.code}</td>
               <td>{discountTypeLabel(promotion.discountType)}</td>
-              <td className="text-right tabular-nums">
+              <td className="pl-6 text-right tabular-nums">
                 {promotion.discountType === 'PERCENTAGE'
                   ? `${promotion.value}%`
                   : formatMinor(promotion.value)}
               </td>
-              <td className="text-right tabular-nums">
+              <td className="pl-6 text-right tabular-nums">
                 {formatMinor(promotion.minOrderMinor)}
               </td>
-              <td className="text-right tabular-nums">{promotion.usageLimit}</td>
+              <td className="pl-6 text-right tabular-nums">
+                {promotion.usageLimit}
+              </td>
             </tr>
           ))}
         </tbody>
