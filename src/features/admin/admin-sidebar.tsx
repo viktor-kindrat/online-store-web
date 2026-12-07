@@ -1,0 +1,57 @@
+'use client';
+
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useEffect } from 'react';
+import { useSession } from '@/features/auth/session';
+import { Skeleton } from '@/components/ui/skeleton';
+
+const ADMIN_LINKS = [
+  { href: '/admin/products', label: 'Товари' },
+  { href: '/admin/categories', label: 'Категорії' },
+  { href: '/admin/inventory', label: 'Склад' },
+  { href: '/admin/orders', label: 'Замовлення' },
+  { href: '/admin/promotions', label: 'Промокоди' },
+  { href: '/admin/reports', label: 'Звіти' },
+];
+
+export function AdminSidebar() {
+  const router = useRouter();
+  const { user, loading } = useSession();
+
+  useEffect(() => {
+    if (!loading && (!user || user.role !== 'ADMIN')) {
+      router.replace('/');
+    }
+  }, [loading, user, router]);
+
+  if (loading) {
+    return (
+      <aside className="flex w-full shrink-0 flex-col gap-2 sm:w-44">
+        <Skeleton className="mb-1 h-4 w-16" />
+        {Array.from({ length: ADMIN_LINKS.length }, (_, index) => (
+          <Skeleton key={index} className="h-4 w-28" />
+        ))}
+      </aside>
+    );
+  }
+
+  if (!user || user.role !== 'ADMIN') {
+    return null;
+  }
+
+  return (
+    <aside className="w-full shrink-0 sm:w-44">
+      <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted">
+        Адмінпанель
+      </h2>
+      <nav className="flex flex-wrap gap-3 text-sm sm:flex-col sm:gap-2">
+        {ADMIN_LINKS.map((link) => (
+          <Link key={link.href} href={link.href} className="hover:underline">
+            {link.label}
+          </Link>
+        ))}
+      </nav>
+    </aside>
+  );
+}
