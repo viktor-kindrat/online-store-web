@@ -1,17 +1,23 @@
 'use client';
 
+import { Plus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { TableRowsSkeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/toast';
 import { api } from '@/lib/api/client';
 import type { Category } from '@/lib/api/types';
+import {
+  CategoryCreateDialog,
+  type CategoryDraft,
+} from './category-create-dialog';
 
 export function AdminCategories() {
   const toast = useToast();
   const [categories, setCategories] = useState<Category[]>([]);
-  const [name, setName] = useState('');
-  const [slug, setSlug] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   async function reload(): Promise<void> {
     const data = await api.get<Category[]>('/categories').catch(() => null);
@@ -33,55 +39,77 @@ export function AdminCategories() {
         if (active) {
           toast.reportError(cause, 'Не вдалося завантажити категорії');
         }
+      })
+      .finally(() => {
+        if (active) {
+          setLoading(false);
+        }
       });
     return () => {
       active = false;
     };
   }, [toast]);
 
-  async function create(): Promise<void> {
-    await toast.run(
+  async function create(draft: CategoryDraft): Promise<void> {
+    setSubmitting(true);
+    const ok = await toast.run(
       async () => {
-        await api.post<Category>('/admin/categories', { name, slug });
-        setName('');
-        setSlug('');
+        await api.post<Category>('/admin/categories', draft);
         await reload();
       },
       { success: 'Категорію створено', error: 'Не вдалося створити категорію' },
     );
+    if (ok) {
+      setDialogOpen(false);
+    }
+    setSubmitting(false);
   }
 
   return (
     <section className="flex flex-col gap-6">
-      <div className="flex max-w-md flex-wrap items-end gap-3">
-        <Input
-          placeholder="Назва"
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-        />
-        <Input
-          placeholder="slug (латиницею)"
-          value={slug}
-          onChange={(event) => setSlug(event.target.value)}
-        />
-        <Button onClick={() => void create()}>Додати</Button>
+      <div>
+        <Button
+          variant="secondary"
+          className="w-fit"
+          onClick={() => setDialogOpen(true)}
+        >
+          <Plus className="size-4" aria-hidden />
+          Нова категорія
+        </Button>
       </div>
-      <table className="w-full text-left text-sm">
-        <thead className="text-muted">
-          <tr>
-            <th className="py-2">Назва</th>
-            <th>Slug</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border">
-          {categories.map((category) => (
-            <tr key={category.id}>
-              <td className="py-2">{category.name}</td>
-              <td className="font-mono text-muted">{category.slug}</td>
+
+      {loading ? (
+        <TableRowsSkeleton rows={4} cols={2} />
+      ) : (
+        <table className="w-full text-left text-sm">
+          <thead className="text-muted">
+            <tr>
+              <th className="py-2">Назва</th>
+              <th>Slug</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {categories.map((category) => (
+              <tr key={category.id}>
+                <td className="py-2">{category.name}</td>
+                <td className="font-mono text-muted">{category.slug}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+
+      <CategoryCreateDialog
+        key={dialogOpen ? 'open' : 'closed'}
+        open={dialogOpen}
+        submitting={submitting}
+        onSubmit={(draft) => void create(draft)}
+        onClose={() => {
+          if (!submitting) {
+            setDialogOpen(false);
+          }
+        }}
+      />
     </section>
   );
 }
