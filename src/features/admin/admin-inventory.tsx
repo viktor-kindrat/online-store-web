@@ -88,6 +88,7 @@ export function AdminInventory() {
           value={productId}
           onChange={(event) => setProductId(event.target.value)}
           aria-label="Товар"
+          className="w-64"
         >
           {products.map((product) => (
             <option key={product.id} value={product.id}>
