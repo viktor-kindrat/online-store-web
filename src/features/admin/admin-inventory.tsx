@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
+import { TableRowsSkeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/toast';
 import { api } from '@/lib/api/client';
 import type { Paginated, Product, StockBalanceView } from '@/lib/api/types';
@@ -14,6 +15,7 @@ export function AdminInventory() {
   const [products, setProducts] = useState<Product[]>([]);
   const [productId, setProductId] = useState('');
   const [onHand, setOnHand] = useState('0');
+  const [loading, setLoading] = useState(true);
 
   async function reload(): Promise<void> {
     const data = await Promise.all([
@@ -51,6 +53,11 @@ export function AdminInventory() {
         if (active) {
           toast.reportError(cause, 'Не вдалося завантажити склад');
         }
+      })
+      .finally(() => {
+        if (active) {
+          setLoading(false);
+        }
       });
     return () => {
       active = false;
@@ -80,6 +87,7 @@ export function AdminInventory() {
         <Select
           value={productId}
           onChange={(event) => setProductId(event.target.value)}
+          aria-label="Товар"
         >
           {products.map((product) => (
             <option key={product.id} value={product.id}>
@@ -91,30 +99,35 @@ export function AdminInventory() {
           type="number"
           value={onHand}
           onChange={(event) => setOnHand(event.target.value)}
+          aria-label="Кількість на складі"
           className="w-32"
         />
         <Button onClick={() => void adjust()}>Встановити залишок</Button>
       </div>
-      <table className="w-full text-left text-sm">
-        <thead className="text-muted">
-          <tr>
-            <th className="py-2">Товар</th>
-            <th>На складі</th>
-            <th>Зарезервовано</th>
-            <th>Доступно</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border">
-          {balances.map((balance) => (
-            <tr key={balance.productId}>
-              <td className="py-2">{nameOf(balance.productId)}</td>
-              <td>{balance.onHand}</td>
-              <td>{balance.reserved}</td>
-              <td>{balance.available}</td>
+      {loading ? (
+        <TableRowsSkeleton rows={5} cols={4} />
+      ) : (
+        <table className="w-full text-left text-sm">
+          <thead className="text-muted">
+            <tr>
+              <th className="py-2">Товар</th>
+              <th className="text-right">На складі</th>
+              <th className="text-right">Зарезервовано</th>
+              <th className="text-right">Доступно</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {balances.map((balance) => (
+              <tr key={balance.productId}>
+                <td className="py-2">{nameOf(balance.productId)}</td>
+                <td className="text-right tabular-nums">{balance.onHand}</td>
+                <td className="text-right tabular-nums">{balance.reserved}</td>
+                <td className="text-right tabular-nums">{balance.available}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
     </section>
   );
 }

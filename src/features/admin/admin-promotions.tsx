@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Select } from '@/components/ui/select';
+import { SegmentedControl } from '@/components/ui/segmented-control';
 import { useToast } from '@/components/ui/toast';
 import { api } from '@/lib/api/client';
 import type { DiscountType, Promotion } from '@/lib/api/types';
@@ -75,16 +75,15 @@ export function AdminPromotions() {
           onChange={(event) => setCode(event.target.value)}
           className="w-32"
         />
-        <Select
+        <SegmentedControl
+          ariaLabel="Тип знижки"
           value={discountType}
-          onChange={(event) => setDiscountType(event.target.value as DiscountType)}
-          aria-label="Тип знижки"
-        >
-          <option value="PERCENTAGE">{discountTypeLabel('PERCENTAGE')}</option>
-          <option value="FIXED_AMOUNT">
-            {discountTypeLabel('FIXED_AMOUNT')}
-          </option>
-        </Select>
+          onChange={setDiscountType}
+          options={[
+            { value: 'PERCENTAGE', label: discountTypeLabel('PERCENTAGE') },
+            { value: 'FIXED_AMOUNT', label: discountTypeLabel('FIXED_AMOUNT') },
+          ]}
+        />
         <Input
           type="number"
           placeholder="значення"
@@ -118,9 +117,9 @@ export function AdminPromotions() {
           <tr>
             <th className="py-2">Код</th>
             <th>Тип</th>
-            <th>Значення</th>
-            <th>Мін. сума</th>
-            <th>Ліміт</th>
+            <th className="text-right">Значення</th>
+            <th className="text-right">Мін. сума</th>
+            <th className="text-right">Ліміт</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-border">
@@ -128,13 +127,15 @@ export function AdminPromotions() {
             <tr key={promotion.id}>
               <td className="py-2 font-mono">{promotion.code}</td>
               <td>{discountTypeLabel(promotion.discountType)}</td>
-              <td>
+              <td className="text-right tabular-nums">
                 {promotion.discountType === 'PERCENTAGE'
                   ? `${promotion.value}%`
                   : formatMinor(promotion.value)}
               </td>
-              <td>{formatMinor(promotion.minOrderMinor)}</td>
-              <td>{promotion.usageLimit}</td>
+              <td className="text-right tabular-nums">
+                {formatMinor(promotion.minOrderMinor)}
+              </td>
+              <td className="text-right tabular-nums">{promotion.usageLimit}</td>
             </tr>
           ))}
         </tbody>

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/toast';
@@ -152,11 +153,11 @@ export function CheckoutView() {
     return (
       <section className="flex max-w-md flex-col gap-4">
         <Skeleton className="h-7 w-40" />
-        <Skeleton className="h-11 w-full" />
-        <Skeleton className="h-11 w-full" />
-        <Skeleton className="h-11 w-full" />
-        <Skeleton className="h-11 w-full" />
-        <Skeleton className="h-11 w-full" />
+        <Skeleton className="h-10 w-full" />
+        <Skeleton className="h-10 w-full" />
+        <Skeleton className="h-10 w-full" />
+        <Skeleton className="h-10 w-full" />
+        <Skeleton className="h-10 w-full" />
       </section>
     );
   }
@@ -166,16 +167,25 @@ export function CheckoutView() {
       <section className="flex flex-col gap-4">
         <p className="inline-flex items-center gap-2 text-success">
           <CheckCircle2 className="size-5" aria-hidden />
-          Замовлення {order.id} створено — {orderStatusLabel(order.status)}
+          Замовлення <span className="font-mono">{order.id}</span> створено —{' '}
+          {orderStatusLabel(order.status)}
         </p>
-        <p className="text-lg">Сума: {formatMinor(order.totalMinor)}</p>
+        <p className="text-lg">
+          Сума:{' '}
+          <span className="font-semibold tabular-nums">
+            {formatMinor(order.totalMinor)}
+          </span>
+        </p>
         {payment ? (
-          <div className="rounded-control border border-border bg-surface p-4">
+          <div className="rounded-xl border border-border bg-surface p-4">
             {payment.method === 'POST' ? (
               <p>Перенаправлення до платіжного сервісу…</p>
             ) : (
               <>
-                <p>Номер платежу: {payment.providerReference}</p>
+                <p>
+                  Номер платежу:{' '}
+                  <span className="font-mono">{payment.providerReference}</span>
+                </p>
                 <p className="break-all text-sm text-muted">
                   Перенаправлення: {payment.redirectUrl}
                 </p>
@@ -206,36 +216,18 @@ export function CheckoutView() {
   if (!user) {
     return (
       <section className="flex max-w-md flex-col gap-4">
-        <div>
-          <h1 className="font-display text-2xl font-semibold tracking-tight">Оформлення замовлення</h1>
-          <p className="text-sm text-muted">
-            Створіть обліковий запис або увійдіть, щоб завершити замовлення.
-          </p>
-        </div>
-        <div className="flex gap-2 text-sm">
-          <button
-            type="button"
-            onClick={() => setAuthMode('register')}
-            className={`rounded-control border px-3 py-1 transition-colors ${
-              authMode === 'register'
-                ? 'border-foreground bg-foreground text-background'
-                : 'border-border hover:border-border-strong hover:bg-surface-muted'
-            }`}
-          >
-            Створити акаунт
-          </button>
-          <button
-            type="button"
-            onClick={() => setAuthMode('login')}
-            className={`rounded-control border px-3 py-1 transition-colors ${
-              authMode === 'login'
-                ? 'border-foreground bg-foreground text-background'
-                : 'border-border hover:border-border-strong hover:bg-surface-muted'
-            }`}
-          >
-            Увійти
-          </button>
-        </div>
+        <p className="text-sm text-muted">
+          Створіть обліковий запис або увійдіть, щоб завершити замовлення.
+        </p>
+        <SegmentedControl
+          ariaLabel="Створити акаунт або увійти"
+          value={authMode}
+          onChange={setAuthMode}
+          options={[
+            { value: 'register', label: 'Створити акаунт' },
+            { value: 'login', label: 'Увійти' },
+          ]}
+        />
         <Input
           type="email"
           autoComplete="email"
@@ -269,7 +261,6 @@ export function CheckoutView() {
 
   return (
     <section className="flex max-w-md flex-col gap-4">
-      <h1 className="font-display text-2xl font-semibold tracking-tight">Оформлення замовлення</h1>
       <p className="text-sm text-muted">Ви увійшли як {user.email}</p>
       <label className="flex flex-col gap-1 text-sm">
         Спосіб доставки
@@ -287,27 +278,38 @@ export function CheckoutView() {
           ))}
         </Select>
       </label>
-      <Input
-        placeholder="Місто"
-        value={city}
-        maxLength={200}
-        onChange={(event) => setCity(event.target.value)}
-      />
-      <Input
-        placeholder="Вулиця"
-        value={street}
-        maxLength={200}
-        onChange={(event) => setStreet(event.target.value)}
-      />
-      <Input
-        placeholder="Поштовий індекс"
-        value={postalCode}
-        maxLength={20}
-        onChange={(event) => setPostalCode(event.target.value)}
-      />
+      <label className="flex flex-col gap-1 text-sm">
+        Місто
+        <Input
+          placeholder="Місто"
+          value={city}
+          maxLength={200}
+          onChange={(event) => setCity(event.target.value)}
+        />
+      </label>
+      <label className="flex flex-col gap-1 text-sm">
+        Вулиця
+        <Input
+          placeholder="Вулиця"
+          value={street}
+          maxLength={200}
+          onChange={(event) => setStreet(event.target.value)}
+        />
+      </label>
+      <label className="flex flex-col gap-1 text-sm">
+        Поштовий індекс
+        <Input
+          placeholder="Поштовий індекс"
+          value={postalCode}
+          maxLength={20}
+          onChange={(event) => setPostalCode(event.target.value)}
+        />
+      </label>
       <div className="flex items-center justify-between text-sm">
         <span className="text-muted">Разом</span>
-        <span>{formatMinor(subtotalMinor)}</span>
+        <span className="font-semibold tabular-nums">
+          {formatMinor(subtotalMinor)}
+        </span>
       </div>
       <Button variant="primary" disabled={placing} onClick={() => void placeOrder()}>
         <CheckCircle2 className="size-4" aria-hidden />

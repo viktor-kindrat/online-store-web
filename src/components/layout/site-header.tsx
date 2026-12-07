@@ -15,6 +15,7 @@ import { api } from '@/lib/api/client';
 import { useSession } from '@/features/auth/session';
 import { useCart } from '@/features/cart/cart-store';
 import { ThemeToggle } from '@/components/theme/theme-toggle';
+import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/toast';
 
 export function SiteHeader() {
@@ -85,14 +86,10 @@ export function SiteHeader() {
         <div className="flex items-center gap-3 text-sm">
           <ThemeToggle />
           {loading ? null : user ? (
-            <button
-              type="button"
-              onClick={() => void logout()}
-              className="inline-flex items-center gap-2 rounded-control border border-border px-3 py-1.5 transition-colors hover:border-border-strong hover:bg-surface-muted"
-            >
+            <Button variant="outline" size="sm" onClick={() => void logout()}>
               <LogOut className="size-4" aria-hidden />
               Вийти
-            </button>
+            </Button>
           ) : (
             <>
               <Link

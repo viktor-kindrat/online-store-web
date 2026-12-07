@@ -3,6 +3,8 @@
 import { Archive, Pencil, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { Badge, productStatusTone } from '@/components/ui/badge';
+import { Button, buttonClasses } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { TableRowsSkeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/toast';
@@ -72,7 +74,7 @@ export function AdminProducts() {
       <div>
         <Link
           href="/admin/products/new"
-          className="inline-flex w-fit items-center gap-2 rounded-control bg-foreground px-4 py-2 text-background shadow-sm transition-colors hover:bg-foreground/90"
+          className={buttonClasses({ variant: 'secondary', className: 'w-fit' })}
         >
           <Plus className="size-4" aria-hidden />
           Новий товар
@@ -95,25 +97,31 @@ export function AdminProducts() {
             {products.map((product) => (
               <tr key={product.id}>
                 <td className="py-2">{product.name}</td>
-                <td>{formatMinor(product.priceMinor)}</td>
-                <td>{productStatusLabel(product.status)}</td>
+                <td className="tabular-nums font-semibold">
+                  {formatMinor(product.priceMinor)}
+                </td>
+                <td>
+                  <Badge tone={productStatusTone(product.status)}>
+                    {productStatusLabel(product.status)}
+                  </Badge>
+                </td>
                 <td className="text-right">
                   <div className="flex justify-end gap-2">
                     <Link
                       href={`/admin/products/${product.id}/edit`}
-                      className="inline-flex items-center gap-1.5 rounded-control border border-border px-3 py-1 transition-colors hover:border-border-strong hover:bg-surface-muted"
+                      className={buttonClasses({ variant: 'outline', size: 'sm' })}
                     >
                       <Pencil className="size-4" aria-hidden />
                       Редагувати
                     </Link>
-                    <button
-                      type="button"
+                    <Button
+                      variant="outline"
+                      size="sm"
                       onClick={() => setPendingDelete(product)}
-                      className="inline-flex items-center gap-1.5 rounded-control border border-border px-3 py-1 transition-colors hover:border-border-strong hover:bg-surface-muted"
                     >
                       <Archive className="size-4" aria-hidden />
                       Архівувати
-                    </button>
+                    </Button>
                   </div>
                 </td>
               </tr>

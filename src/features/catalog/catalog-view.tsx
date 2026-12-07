@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError } from '@/lib/api/client';
+import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { useToast } from '@/components/ui/toast';
 import {
@@ -209,21 +210,16 @@ export function CatalogView() {
 
       <div className="flex flex-col gap-3">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <div className="relative flex-1">
-            <Search
-              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted"
-              aria-hidden
-            />
-            <input
-              type="search"
-              value={searchInput}
-              maxLength={200}
-              onChange={(event) => setSearchInput(event.target.value)}
-              placeholder="Пошук за назвою…"
-              aria-label="Пошук товарів"
-              className="w-full rounded-control border border-border bg-surface py-2 pl-9 pr-3 text-sm shadow-sm transition-colors placeholder:text-muted hover:border-border-strong focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/35"
-            />
-          </div>
+          <Input
+            type="search"
+            value={searchInput}
+            maxLength={200}
+            onChange={(event) => setSearchInput(event.target.value)}
+            placeholder="Пошук за назвою…"
+            aria-label="Пошук товарів"
+            leadingIcon={<Search className="size-4" aria-hidden />}
+            className="flex-1"
+          />
           <label className="flex items-center gap-2 text-sm">
             <span className="text-muted">Сортування</span>
             <Select

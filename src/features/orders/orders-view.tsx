@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { api, ApiError } from '@/lib/api/client';
+import { Badge, orderStatusTone } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { OrderView } from '@/lib/api/types';
 import { formatMinor } from '@/lib/utils/money';
@@ -79,9 +80,13 @@ export function OrdersView() {
               {new Date(order.createdAt).toLocaleString()}
             </p>
           </div>
-          <div className="text-right">
-            <p className="font-medium">{orderStatusLabel(order.status)}</p>
-            <p>{formatMinor(order.totalMinor)}</p>
+          <div className="flex flex-col items-end gap-1">
+            <Badge tone={orderStatusTone(order.status)}>
+              {orderStatusLabel(order.status)}
+            </Badge>
+            <p className="font-semibold tabular-nums">
+              {formatMinor(order.totalMinor)}
+            </p>
           </div>
         </li>
       ))}

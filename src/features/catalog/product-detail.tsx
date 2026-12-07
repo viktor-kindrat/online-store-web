@@ -28,15 +28,14 @@ const RICH_TEXT_CLASSES = [
   '[&_em]:italic',
   '[&_u]:underline',
   '[&_a]:underline',
-  '[&_a]:text-blue-600',
-  'dark:[&_a]:text-blue-400',
+  '[&_a]:text-info',
   '[&_ul]:list-disc',
   '[&_ul]:pl-6',
   '[&_ol]:list-decimal',
   '[&_ol]:pl-6',
   '[&_img]:max-w-full',
   '[&_img]:h-auto',
-  '[&_img]:rounded-md',
+  '[&_img]:rounded-control',
 ].join(' ');
 
 export function ProductDetail() {
@@ -78,7 +77,7 @@ export function ProductDetail() {
   if (!product) {
     return (
       <div className="flex flex-col gap-6">
-        <Skeleton className="aspect-video w-full rounded-lg" />
+        <Skeleton className="aspect-video w-full rounded-xl" />
         <Skeleton className="h-8 w-2/3" />
         <Skeleton className="h-4 w-32" />
         <Skeleton className="h-6 w-24" />
@@ -166,7 +165,9 @@ export function ProductDetail() {
         </p>
       )}
 
-      <p className="text-xl">{formatMinor(product.priceMinor)}</p>
+      <p className="text-2xl font-semibold tabular-nums">
+        {formatMinor(product.priceMinor)}
+      </p>
 
       {product.attributes.length > 0 ? (
         <section className="flex flex-col gap-2">

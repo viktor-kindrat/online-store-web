@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { TableRowsSkeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/toast';
 import { api } from '@/lib/api/client';
 import type {
@@ -19,6 +20,7 @@ export function AdminReports() {
   const [revenue, setRevenue] = useState<RevenueReport | null>(null);
   const [byCategory, setByCategory] = useState<SalesByCategoryRow[]>([]);
   const [topProducts, setTopProducts] = useState<TopProductRow[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
@@ -36,6 +38,11 @@ export function AdminReports() {
       .catch((cause: unknown) => {
         if (active) {
           toast.reportError(cause, 'Не вдалося завантажити звіти');
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setLoading(false);
         }
       });
     return () => {
@@ -82,53 +89,68 @@ export function AdminReports() {
         </div>
         {revenue ? (
           <p className="text-lg">
-            {formatMinor(revenue.totalMinor)} за {revenue.orderCount} замовлень
+            <span className="font-semibold tabular-nums">
+              {formatMinor(revenue.totalMinor)}
+            </span>{' '}
+            за <span className="tabular-nums">{revenue.orderCount}</span> замовлень
           </p>
         ) : null}
       </div>
 
       <div className="flex flex-col gap-3">
         <h2 className="font-medium">Продажі за категоріями</h2>
-        <table className="w-full text-left text-sm">
-          <thead className="text-muted">
-            <tr>
-              <th className="py-2">Категорія</th>
-              <th>Одиниць</th>
-              <th>Дохід</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
-            {byCategory.map((row) => (
-              <tr key={row.categoryId}>
-                <td className="py-2">{row.categoryName}</td>
-                <td>{row.unitsSold}</td>
-                <td>{formatMinor(row.revenueMinor)}</td>
+        {loading ? (
+          <TableRowsSkeleton rows={5} cols={3} />
+        ) : (
+          <table className="w-full text-left text-sm">
+            <thead className="text-muted">
+              <tr>
+                <th className="py-2">Категорія</th>
+                <th className="text-right">Одиниць</th>
+                <th className="text-right">Дохід</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {byCategory.map((row) => (
+                <tr key={row.categoryId}>
+                  <td className="py-2">{row.categoryName}</td>
+                  <td className="text-right tabular-nums">{row.unitsSold}</td>
+                  <td className="text-right tabular-nums font-semibold">
+                    {formatMinor(row.revenueMinor)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </div>
 
       <div className="flex flex-col gap-3">
         <h2 className="font-medium">Топ товарів</h2>
-        <table className="w-full text-left text-sm">
-          <thead className="text-muted">
-            <tr>
-              <th className="py-2">Товар</th>
-              <th>Одиниць</th>
-              <th>Дохід</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
-            {topProducts.map((row) => (
-              <tr key={row.productId}>
-                <td className="py-2">{row.productName}</td>
-                <td>{row.unitsSold}</td>
-                <td>{formatMinor(row.revenueMinor)}</td>
+        {loading ? (
+          <TableRowsSkeleton rows={5} cols={3} />
+        ) : (
+          <table className="w-full text-left text-sm">
+            <thead className="text-muted">
+              <tr>
+                <th className="py-2">Товар</th>
+                <th className="text-right">Одиниць</th>
+                <th className="text-right">Дохід</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {topProducts.map((row) => (
+                <tr key={row.productId}>
+                  <td className="py-2">{row.productName}</td>
+                  <td className="text-right tabular-nums">{row.unitsSold}</td>
+                  <td className="text-right tabular-nums font-semibold">
+                    {formatMinor(row.revenueMinor)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </div>
     </section>
   );

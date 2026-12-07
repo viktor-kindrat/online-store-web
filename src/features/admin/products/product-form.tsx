@@ -197,16 +197,17 @@ export function ProductForm({
               }
               className="flex-1"
             />
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="sm"
               onClick={() => removeAttribute(index)}
               aria-label="Видалити характеристику"
               title="Видалити характеристику"
-              className="inline-flex items-center gap-1 text-sm text-danger hover:underline"
+              className="text-danger hover:bg-danger-soft hover:text-danger"
             >
               <Trash2 className="size-4" aria-hidden />
               Видалити
-            </button>
+            </Button>
           </div>
         ))}
       </div>

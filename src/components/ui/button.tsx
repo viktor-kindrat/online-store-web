@@ -1,16 +1,13 @@
-import {
-  forwardRef,
-  type ButtonHTMLAttributes,
-} from 'react';
+import { forwardRef, type ButtonHTMLAttributes } from 'react';
 
-type ButtonVariant =
+export type ButtonVariant =
   | 'primary'
   | 'secondary'
   | 'outline'
   | 'ghost'
   | 'link'
   | 'danger';
-type ButtonSize = 'sm' | 'md' | 'lg';
+export type ButtonSize = 'sm' | 'md' | 'lg';
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
@@ -39,6 +36,18 @@ const SIZES: Record<ButtonSize, string> = {
   lg: 'h-12 px-5 text-sm',
 };
 
+export function buttonClasses({
+  variant = 'secondary',
+  size = 'md',
+  className = '',
+}: {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  className?: string;
+} = {}): string {
+  return `${BASE} ${VARIANTS[variant]} ${SIZES[size]} ${className}`.trim();
+}
+
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
   { className = '', variant = 'secondary', size = 'md', type = 'button', ...props },
   ref,
@@ -47,7 +56,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     <button
       ref={ref}
       type={type}
-      className={`${BASE} ${VARIANTS[variant]} ${SIZES[size]} ${className}`}
+      className={buttonClasses({ variant, size, className })}
       {...props}
     />
   );

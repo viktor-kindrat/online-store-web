@@ -66,14 +66,22 @@ export function AdminCategories() {
         />
         <Button onClick={() => void create()}>Додати</Button>
       </div>
-      <ul className="divide-y divide-border">
-        {categories.map((category) => (
-          <li key={category.id} className="flex justify-between py-2">
-            <span>{category.name}</span>
-            <span className="text-muted">{category.slug}</span>
-          </li>
-        ))}
-      </ul>
+      <table className="w-full text-left text-sm">
+        <thead className="text-muted">
+          <tr>
+            <th className="py-2">Назва</th>
+            <th>Slug</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-border">
+          {categories.map((category) => (
+            <tr key={category.id}>
+              <td className="py-2">{category.name}</td>
+              <td className="font-mono text-muted">{category.slug}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </section>
   );
 }

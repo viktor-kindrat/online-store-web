@@ -12,6 +12,7 @@ import {
   Underline as UnderlineIcon,
 } from 'lucide-react';
 import { useEffect, useRef, type ReactNode } from 'react';
+import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/select';
 import { useToast } from '@/components/ui/toast';
 import { mediaUrl } from '@/lib/utils/media';
@@ -96,21 +97,18 @@ interface ToolbarButtonProps {
 
 function ToolbarButton({ active, onClick, title, children }: ToolbarButtonProps) {
   return (
-    <button
-      type="button"
+    <Button
+      variant={active ? 'secondary' : 'ghost'}
+      size="sm"
       title={title}
       aria-label={title}
       aria-pressed={active ?? false}
       onMouseDown={(event) => event.preventDefault()}
       onClick={onClick}
-      className={`inline-flex items-center justify-center rounded-control border p-1.5 text-sm transition-colors ${
-        active
-          ? 'border-foreground bg-foreground text-background'
-          : 'border-border hover:border-border-strong hover:bg-surface-muted'
-      }`}
+      className="px-2"
     >
       {children}
-    </button>
+    </Button>
   );
 }
 
@@ -249,17 +247,17 @@ export function RichTextEditor({ value, onChange }: RichTextEditorProps) {
             </option>
           ))}
         </Select>
-        <button
-          type="button"
+        <Button
+          variant="outline"
+          size="sm"
           title="Вставити зображення"
           aria-label="Вставити зображення"
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => fileInputRef.current?.click()}
-          className="inline-flex items-center gap-1.5 rounded-control border border-border px-2 py-1.5 text-sm transition-colors hover:border-border-strong hover:bg-surface-muted"
         >
           <ImagePlus className="size-4" aria-hidden />
           Зображення
-        </button>
+        </Button>
         {editor.isActive('image') ? (
           <Select
             selectSize="sm"

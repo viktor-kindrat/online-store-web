@@ -1,7 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { Badge, orderStatusTone } from '@/components/ui/badge';
 import { Select } from '@/components/ui/select';
+import { TableRowsSkeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/toast';
 import { api } from '@/lib/api/client';
 import type { OrderStatus, OrderView } from '@/lib/api/types';
@@ -18,6 +20,7 @@ const NEXT_STATUSES: OrderStatus[] = [
 export function AdminOrders() {
   const toast = useToast();
   const [orders, setOrders] = useState<OrderView[]>([]);
+  const [loading, setLoading] = useState(true);
 
   async function reload(): Promise<void> {
     const data = await api.get<OrderView[]>('/admin/orders').catch(() => null);
@@ -39,6 +42,11 @@ export function AdminOrders() {
         if (active) {
           toast.reportError(cause, 'Не вдалося завантажити замовлення');
         }
+      })
+      .finally(() => {
+        if (active) {
+          setLoading(false);
+        }
       });
     return () => {
       active = false;
@@ -55,6 +63,14 @@ export function AdminOrders() {
     );
   }
 
+  if (loading) {
+    return (
+      <section className="flex flex-col gap-4">
+        <TableRowsSkeleton rows={6} cols={4} />
+      </section>
+    );
+  }
+
   return (
     <section className="flex flex-col gap-4">
       <table className="w-full text-left text-sm">
@@ -62,7 +78,7 @@ export function AdminOrders() {
           <tr>
             <th className="py-2">Замовлення</th>
             <th>Статус</th>
-            <th>Сума</th>
+            <th className="text-right">Сума</th>
             <th>Змінити</th>
           </tr>
         </thead>
@@ -70,8 +86,14 @@ export function AdminOrders() {
           {orders.map((order) => (
             <tr key={order.id}>
               <td className="py-2 font-mono text-xs">{order.id.slice(0, 8)}</td>
-              <td>{orderStatusLabel(order.status)}</td>
-              <td>{formatMinor(order.totalMinor)}</td>
+              <td>
+                <Badge tone={orderStatusTone(order.status)}>
+                  {orderStatusLabel(order.status)}
+                </Badge>
+              </td>
+              <td className="text-right tabular-nums font-semibold">
+                {formatMinor(order.totalMinor)}
+              </td>
               <td>
                 <Select
                   selectSize="sm"

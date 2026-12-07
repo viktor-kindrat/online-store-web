@@ -64,10 +64,14 @@ export function AuthForm({ mode }: AuthFormProps) {
           type="email"
           autoComplete="email"
           maxLength={254}
+          aria-invalid={errors.email ? true : undefined}
+          aria-describedby={errors.email ? 'auth-email-error' : undefined}
           {...register('email')}
         />
         {errors.email ? (
-          <span className="text-danger">{errors.email.message}</span>
+          <span id="auth-email-error" className="text-danger">
+            {errors.email.message}
+          </span>
         ) : null}
       </label>
       <label className="flex flex-col gap-1 text-sm">
@@ -76,10 +80,14 @@ export function AuthForm({ mode }: AuthFormProps) {
           type="password"
           autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
           maxLength={100}
+          aria-invalid={errors.password ? true : undefined}
+          aria-describedby={errors.password ? 'auth-password-error' : undefined}
           {...register('password')}
         />
         {errors.password ? (
-          <span className="text-danger">{errors.password.message}</span>
+          <span id="auth-password-error" className="text-danger">
+            {errors.password.message}
+          </span>
         ) : null}
       </label>
       <Button variant="primary" type="submit" disabled={isSubmitting}>

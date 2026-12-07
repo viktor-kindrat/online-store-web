@@ -2,6 +2,7 @@
 
 import { ArrowRight, Trash2 } from 'lucide-react';
 import Link from 'next/link';
+import { Button, buttonClasses } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatMinor } from '@/lib/utils/money';
@@ -65,31 +66,29 @@ export function CartView() {
                 }
                 className="w-20 px-2 py-1"
               />
-              <span className="w-24 text-right">
+              <span className="w-24 text-right font-semibold tabular-nums">
                 {formatMinor(line.unitPriceMinor * line.quantity)}
               </span>
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="sm"
                 onClick={() => removeItem(line.productId)}
                 aria-label="Видалити товар"
                 title="Видалити товар"
-                className="inline-flex items-center gap-1 text-sm text-danger hover:underline"
+                className="text-danger hover:bg-danger-soft hover:text-danger"
               >
                 <Trash2 className="size-4" aria-hidden />
                 Видалити
-              </button>
+              </Button>
             </li>
           );
         })}
       </ul>
       <div className="flex items-center justify-between">
-        <span className="text-lg font-semibold">
+        <span className="text-lg font-semibold tabular-nums">
           Разом: {formatMinor(subtotalMinor)}
         </span>
-        <Link
-          href="/checkout"
-          className="inline-flex items-center gap-2 rounded-control bg-accent px-5 py-2.5 font-semibold text-accent-foreground shadow-sm transition-colors hover:bg-accent-hover hover:shadow-[var(--shadow-brand)] active:bg-accent-strong"
-        >
+        <Link href="/checkout" className={buttonClasses({ variant: 'primary', size: 'lg' })}>
           Оформити замовлення
           <ArrowRight className="size-4" aria-hidden />
         </Link>
