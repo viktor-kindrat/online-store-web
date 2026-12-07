@@ -79,7 +79,7 @@ export function SiteHeader() {
               className="flex items-center gap-1.5 hover:underline"
             >
               <Shield className="size-4" aria-hidden />
-              Адмінка
+              Керування
             </Link>
           ) : null}
         </div>
