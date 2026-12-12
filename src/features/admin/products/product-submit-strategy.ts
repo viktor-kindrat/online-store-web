@@ -1,5 +1,5 @@
-import { catalogApi, type ProductAttributeInput } from './products-api';
-import type { ProductFormValues } from './product-form';
+import { catalogApi } from './products-api';
+import type { ProductFormValues } from './product-schema';
 
 export interface ProductSubmitStrategy {
   readonly mode: 'create' | 'edit';
@@ -7,12 +7,6 @@ export interface ProductSubmitStrategy {
   readonly submittingLabel: string;
   readonly imageRequired: boolean;
   submit(values: ProductFormValues, imageFile: File | null): Promise<void>;
-}
-
-function cleanAttributes(values: ProductFormValues): ProductAttributeInput[] {
-  return values.attributes
-    .map((row) => ({ name: row.name.trim(), value: row.value.trim() }))
-    .filter((row) => row.name.length > 0 && row.value.length > 0);
 }
 
 export function createProductStrategy(): ProductSubmitStrategy {
@@ -25,7 +19,7 @@ export function createProductStrategy(): ProductSubmitStrategy {
       if (!imageFile) {
         throw new Error("Зображення товару обов'язкове.");
       }
-      const attributes = cleanAttributes(values);
+      const { attributes } = values;
       const product = await catalogApi.createProduct({
         categoryId: values.categoryId,
         name: values.name,
@@ -53,7 +47,7 @@ export function editProductStrategy(productId: string): ProductSubmitStrategy {
         priceMinor: values.priceMinor,
         maxPerOrder: values.maxPerOrder,
         status: values.status,
-        attributes: cleanAttributes(values),
+        attributes: values.attributes,
       });
       if (imageFile) {
         await catalogApi.uploadProductImage(productId, imageFile);

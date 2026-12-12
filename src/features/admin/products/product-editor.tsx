@@ -7,11 +7,12 @@ import { useToast } from '@/components/ui/toast';
 import type { Category } from '@/lib/api/types';
 import { mediaUrl } from '@/lib/utils/media';
 import { errorMessage } from '@/lib/utils/errors';
+import { ProductForm } from './product-form';
 import {
   DEFAULT_MAX_PER_ORDER,
-  ProductForm,
+  type ProductFormInput,
   type ProductFormValues,
-} from './product-form';
+} from './product-schema';
 import { catalogApi } from './products-api';
 import {
   createProductStrategy,
@@ -19,7 +20,7 @@ import {
   type ProductSubmitStrategy,
 } from './product-submit-strategy';
 
-const EMPTY_VALUES: ProductFormValues = {
+const EMPTY_VALUES: ProductFormInput = {
   categoryId: '',
   name: '',
   description: '',
@@ -27,6 +28,7 @@ const EMPTY_VALUES: ProductFormValues = {
   maxPerOrder: DEFAULT_MAX_PER_ORDER,
   status: 'ACTIVE',
   attributes: [],
+  image: null,
 };
 
 function FormSkeleton(): ReactNode {
@@ -48,9 +50,7 @@ export function ProductEditor({ productId }: { productId?: string }): ReactNode 
   );
 
   const [categories, setCategories] = useState<Category[]>([]);
-  const [initialValues, setInitialValues] = useState<ProductFormValues | null>(
-    null,
-  );
+  const [initialValues, setInitialValues] = useState<ProductFormInput | null>(null);
   const [initialImageUrl, setInitialImageUrl] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -80,6 +80,7 @@ export function ProductEditor({ productId }: { productId?: string }): ReactNode 
               name: row.name,
               value: row.value,
             })),
+            image: null,
           });
           setInitialImageUrl(mediaUrl(detail.primaryImageUrl));
         } else {

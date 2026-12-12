@@ -1,34 +1,33 @@
 'use client';
 
+import { zodResolver } from '@hookform/resolvers/zod';
 import { ImagePlus, Plus, Save, Trash2, X } from 'lucide-react';
-import { useRef, useState, type ReactNode } from 'react';
+import Image from 'next/image';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { Controller, useFieldArray, useForm } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
+import { FormField } from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { RichTextEditor } from '@/features/admin/rich-text-editor';
-import type { Category, ProductStatus } from '@/lib/api/types';
+import type { Category } from '@/lib/api/types';
 import { productStatusLabel } from '@/lib/utils/labels';
-import type { ProductAttributeInput } from './products-api';
+import {
+  ACCEPTED_IMAGE_TYPES,
+  PRODUCT_LIMITS,
+  PRODUCT_STATUSES,
+  productFormSchema,
+  type ProductFormInput,
+  type ProductFormOutput,
+  type ProductFormValues,
+} from './product-schema';
 
-export interface ProductFormValues {
-  categoryId: string;
-  name: string;
-  description: string;
-  priceMinor: number;
-  maxPerOrder: number;
-  status: ProductStatus;
-  attributes: ProductAttributeInput[];
-}
-
-export const DEFAULT_MAX_PER_ORDER = 10;
-const MAX_PER_ORDER = 100;
-const MAX_ATTRIBUTES = 50;
-const PRODUCT_STATUSES: readonly ProductStatus[] = ['DRAFT', 'ACTIVE', 'ARCHIVED'];
+const PREVIEW_SIZE = '80px';
 
 interface ProductFormProps {
   mode: 'create' | 'edit';
   categories: Category[];
-  initialValues: ProductFormValues;
+  initialValues: ProductFormInput;
   initialImageUrl?: string | null;
   imageRequired: boolean;
   submitLabel: string;
@@ -50,254 +49,220 @@ export function ProductForm({
   onSubmit,
   onCancel,
 }: ProductFormProps): ReactNode {
-  const [categoryId, setCategoryId] = useState(initialValues.categoryId);
-  const [name, setName] = useState(initialValues.name);
-  const [description, setDescription] = useState(initialValues.description);
-  const [priceMinor, setPriceMinor] = useState(String(initialValues.priceMinor));
-  const [maxPerOrder, setMaxPerOrder] = useState(
-    String(initialValues.maxPerOrder),
-  );
-  const [status, setStatus] = useState<ProductStatus>(initialValues.status);
-  const [attributes, setAttributes] = useState<ProductAttributeInput[]>(
-    initialValues.attributes,
-  );
-  const [imageFile, setImageFile] = useState<File | null>(null);
+  const schema = useMemo(() => productFormSchema(imageRequired), [imageRequired]);
+  const {
+    register,
+    handleSubmit,
+    control,
+    formState: { errors },
+  } = useForm({
+    resolver: zodResolver(schema),
+    defaultValues: initialValues,
+  });
+  const attributes = useFieldArray({ control, name: 'attributes' });
   const [imagePreview, setImagePreview] = useState<string | null>(null);
-  const [localError, setLocalError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const isEditing = mode === 'edit';
   const preview = imagePreview ?? initialImageUrl;
+  const attributesFull = attributes.fields.length >= PRODUCT_LIMITS.attributes;
 
-  function selectImage(file: File | null): void {
+  function showPreview(file: File | null): void {
     setImagePreview((previous) => {
       if (previous) {
         URL.revokeObjectURL(previous);
       }
       return file ? URL.createObjectURL(file) : null;
     });
-    setImageFile(file);
   }
 
-  function updateAttribute(
-    index: number,
-    field: keyof ProductAttributeInput,
-    next: string,
-  ): void {
-    setAttributes((current) =>
-      current.map((row, i) => (i === index ? { ...row, [field]: next } : row)),
-    );
+  function submit({ image, ...values }: ProductFormOutput): void {
+    onSubmit(values, image);
   }
-
-  function addAttribute(): void {
-    setAttributes((current) =>
-      current.length >= MAX_ATTRIBUTES
-        ? current
-        : [...current, { name: '', value: '' }],
-    );
-  }
-
-  function removeAttribute(index: number): void {
-    setAttributes((current) => current.filter((_, i) => i !== index));
-  }
-
-  function handleSubmit(): void {
-    if (imageRequired && !imageFile) {
-      setLocalError("Зображення товару обов'язкове.");
-      return;
-    }
-    const parsedMaxPerOrder = Number(maxPerOrder);
-    if (
-      !Number.isInteger(parsedMaxPerOrder) ||
-      parsedMaxPerOrder < 1 ||
-      parsedMaxPerOrder > MAX_PER_ORDER
-    ) {
-      setLocalError(
-        `Ліміт в одному замовленні — ціле число від 1 до ${MAX_PER_ORDER}.`,
-      );
-      return;
-    }
-    setLocalError(null);
-    onSubmit(
-      {
-        categoryId,
-        name,
-        description,
-        priceMinor: Number(priceMinor),
-        maxPerOrder: parsedMaxPerOrder,
-        status,
-        attributes,
-      },
-      imageFile,
-    );
-  }
-
-  const shownError = localError;
 
   return (
-    <div className="flex max-w-3xl flex-col gap-4">
-      <div className="flex flex-wrap items-end gap-3">
-        <Select
-          value={categoryId}
-          onChange={(event) => setCategoryId(event.target.value)}
-          aria-label="Категорія"
-        >
-          {categories.map((category) => (
-            <option key={category.id} value={category.id}>
-              {category.name}
-            </option>
-          ))}
-        </Select>
-        <Input
-          placeholder="Назва"
-          value={name}
-          maxLength={200}
-          onChange={(event) => setName(event.target.value)}
-        />
-        <Input
-          type="number"
-          min={0}
-          placeholder="Ціна (в копійках)"
-          value={priceMinor}
-          onChange={(event) => setPriceMinor(event.target.value)}
-          className="w-36"
-        />
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="text-muted">Макс. в замовленні, шт.</span>
+    <form
+      noValidate
+      onSubmit={(event) => void handleSubmit(submit)(event)}
+      className="flex max-w-3xl flex-col gap-5"
+    >
+      <div className="grid gap-4 sm:grid-cols-2">
+        <FormField label="Назва" error={errors.name?.message} required className="sm:col-span-2">
+          <Input
+            maxLength={PRODUCT_LIMITS.name}
+            aria-invalid={errors.name ? true : undefined}
+            {...register('name')}
+          />
+        </FormField>
+        <FormField label="Категорія" error={errors.categoryId?.message} required>
+          <Select fullWidth {...register('categoryId')}>
+            {categories.map((category) => (
+              <option key={category.id} value={category.id}>
+                {category.name}
+              </option>
+            ))}
+          </Select>
+        </FormField>
+        {isEditing ? (
+          <FormField label="Статус" error={errors.status?.message}>
+            <Select fullWidth {...register('status')}>
+              {PRODUCT_STATUSES.map((status) => (
+                <option key={status} value={status}>
+                  {productStatusLabel(status)}
+                </option>
+              ))}
+            </Select>
+          </FormField>
+        ) : null}
+        <FormField label="Ціна, коп." error={errors.priceMinor?.message} required>
+          <Input
+            type="number"
+            inputMode="numeric"
+            min={0}
+            max={PRODUCT_LIMITS.maxPriceMinor}
+            aria-invalid={errors.priceMinor ? true : undefined}
+            {...register('priceMinor', { valueAsNumber: true })}
+          />
+        </FormField>
+        <FormField label="Макс. в замовленні, шт." error={errors.maxPerOrder?.message} required>
           <Input
             type="number"
             inputMode="numeric"
             min={1}
-            max={MAX_PER_ORDER}
-            value={maxPerOrder}
-            onChange={(event) => setMaxPerOrder(event.target.value)}
-            className="w-36"
+            max={PRODUCT_LIMITS.maxPerOrder}
+            aria-invalid={errors.maxPerOrder ? true : undefined}
+            {...register('maxPerOrder', { valueAsNumber: true })}
           />
-        </label>
-        {isEditing ? (
-          <Select
-            value={status}
-            onChange={(event) => setStatus(event.target.value as ProductStatus)}
-            aria-label="Статус"
-          >
-            {PRODUCT_STATUSES.map((value) => (
-              <option key={value} value={value}>
-                {productStatusLabel(value)}
-              </option>
-            ))}
-          </Select>
+        </FormField>
+      </div>
+
+      <div className="flex flex-col gap-1 text-sm">
+        <span>Опис</span>
+        <Controller
+          control={control}
+          name="description"
+          render={({ field }) => (
+            <RichTextEditor value={field.value} onChange={field.onChange} />
+          )}
+        />
+        {errors.description ? (
+          <span role="alert" className="text-danger-text">
+            {errors.description.message}
+          </span>
         ) : null}
       </div>
 
-      <div className="flex flex-col gap-1">
-        <span className="text-sm text-muted">Опис</span>
-        <RichTextEditor value={description} onChange={setDescription} />
-      </div>
-
-      <div className="flex flex-col gap-2">
+      <div role="group" aria-label="Характеристики" className="flex flex-col gap-2">
         <div className="flex items-center justify-between">
-          <span className="text-sm text-muted">Характеристики</span>
+          <span className="text-sm">Характеристики</span>
           <Button
             variant="outline"
             size="sm"
-            onClick={addAttribute}
-            disabled={attributes.length >= MAX_ATTRIBUTES}
+            onClick={() => attributes.append({ name: '', value: '' })}
+            disabled={attributesFull}
           >
             <Plus className="size-4" aria-hidden />
             Додати характеристику
           </Button>
         </div>
-        {attributes.map((row, index) => (
-          <div key={index} className="flex items-center gap-2">
-            <Input
-              placeholder="Назва"
-              value={row.name}
-              maxLength={100}
-              onChange={(event) =>
-                updateAttribute(index, 'name', event.target.value)
-              }
-              className="w-48"
-            />
-            <Input
-              placeholder="Значення"
-              value={row.value}
-              maxLength={500}
-              onChange={(event) =>
-                updateAttribute(index, 'value', event.target.value)
-              }
-              className="flex-1"
-            />
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => removeAttribute(index)}
-              aria-label="Видалити характеристику"
-              title="Видалити характеристику"
-              className="text-danger hover:bg-danger-soft hover:text-danger"
-            >
-              <Trash2 className="size-4" aria-hidden />
-              Видалити
-            </Button>
-          </div>
-        ))}
+        {errors.attributes?.message ? (
+          <p role="alert" className="text-sm text-danger-text">
+            {errors.attributes.message}
+          </p>
+        ) : null}
+        {attributes.fields.map((row, index) => {
+          const rowErrors = errors.attributes?.[index];
+          return (
+            <div key={row.id} className="flex items-start gap-2">
+              <FormField label="Назва" error={rowErrors?.name?.message} className="w-48">
+                <Input
+                  maxLength={PRODUCT_LIMITS.attributeName}
+                  aria-invalid={rowErrors?.name ? true : undefined}
+                  {...register(`attributes.${index}.name`)}
+                />
+              </FormField>
+              <FormField label="Значення" error={rowErrors?.value?.message} className="flex-1">
+                <Input
+                  maxLength={PRODUCT_LIMITS.attributeValue}
+                  aria-invalid={rowErrors?.value ? true : undefined}
+                  {...register(`attributes.${index}.value`)}
+                />
+              </FormField>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => attributes.remove(index)}
+                aria-label="Видалити характеристику"
+                title="Видалити характеристику"
+                className="mt-6 text-danger hover:bg-danger-soft hover:text-danger"
+              >
+                <Trash2 className="size-4" aria-hidden />
+                Видалити
+              </Button>
+            </div>
+          );
+        })}
       </div>
 
-      <div className="flex flex-col gap-2">
-        <span className="text-sm text-muted">
-          Зображення товару{' '}
-          {imageRequired ? <span className="text-danger">*</span> : null}
+      <div className="flex flex-col gap-2 text-sm">
+        <span>
+          Зображення товару {imageRequired ? <span className="text-danger">*</span> : null}
         </span>
         <div className="flex items-center gap-4">
-          {preview ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={preview}
-              alt="Перегляд"
-              className="h-20 w-20 rounded-control border border-border object-cover"
-            />
-          ) : (
-            <div className="flex h-20 w-20 items-center justify-center rounded-control border border-dashed border-border-strong text-muted">
+          <div className="relative flex size-20 items-center justify-center overflow-hidden rounded-control border border-dashed border-border-strong text-muted">
+            {preview ? (
+              <Image
+                src={preview}
+                alt="Перегляд"
+                fill
+                unoptimized
+                sizes={PREVIEW_SIZE}
+                className="object-cover"
+              />
+            ) : (
               <ImagePlus className="size-6" aria-hidden />
-            </div>
-          )}
-          <Button
-            variant="outline"
-            onClick={() => fileInputRef.current?.click()}
-          >
+            )}
+          </div>
+          <Button variant="outline" onClick={() => fileInputRef.current?.click()}>
             <ImagePlus className="size-4" aria-hidden />
-            {imageFile || isEditing ? 'Змінити зображення' : 'Вибрати зображення'}
+            {preview ? 'Змінити зображення' : 'Вибрати зображення'}
           </Button>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={(event) => selectImage(event.target.files?.[0] ?? null)}
+          <Controller
+            control={control}
+            name="image"
+            render={({ field }) => (
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept={ACCEPTED_IMAGE_TYPES.join(',')}
+                className="hidden"
+                onChange={(event) => {
+                  const file = event.target.files?.[0] ?? null;
+                  showPreview(file);
+                  field.onChange(file);
+                }}
+              />
+            )}
           />
         </div>
+        <span className="text-muted">PNG, JPEG, WebP або GIF, до 5 МБ</span>
+        {errors.image ? (
+          <span role="alert" className="text-danger-text">
+            {errors.image.message}
+          </span>
+        ) : null}
       </div>
 
-      {shownError ? <p className="text-danger">{shownError}</p> : null}
-
       <div className="flex items-center gap-2">
-        <Button onClick={handleSubmit} disabled={submitting} className="w-fit">
-          {isEditing ? (
-            <Save className="size-4" aria-hidden />
-          ) : (
-            <Plus className="size-4" aria-hidden />
-          )}
+        <Button type="submit" disabled={submitting} className="w-fit">
+          {isEditing ? <Save className="size-4" aria-hidden /> : <Plus className="size-4" aria-hidden />}
           {submitting ? submittingLabel : submitLabel}
         </Button>
-        <Button
-          variant="outline"
-          onClick={onCancel}
-          disabled={submitting}
-          className="w-fit"
-        >
+        <Button variant="outline" onClick={onCancel} disabled={submitting} className="w-fit">
           <X className="size-4" aria-hidden />
           Скасувати
         </Button>
       </div>
-    </div>
+    </form>
   );
 }
