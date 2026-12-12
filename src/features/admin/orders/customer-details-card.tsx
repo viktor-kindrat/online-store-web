@@ -1,25 +1,20 @@
 'use client';
 
-import { Mail, Phone, User } from 'lucide-react';
+import { ArrowUpRight, Mail, Phone, User } from 'lucide-react';
+import Link from 'next/link';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { CustomerDetailsView } from '@/lib/api/types';
+import { customerFullName } from '../customers/customer-format';
 import { DetailsSection } from './details-section';
 import { useCustomerDetails } from './use-customer-details';
-
-function fullName(customer: CustomerDetailsView): string | null {
-  const name = [customer.firstName, customer.lastName]
-    .filter((part): part is string => Boolean(part))
-    .join(' ');
-  return name || null;
-}
 
 function CustomerContacts({ customer }: { customer: CustomerDetailsView }) {
   return (
     <ul className="flex flex-col gap-2 text-sm">
       <li className="flex items-center gap-2">
         <User className="size-4 shrink-0 text-muted" aria-hidden />
-        <span className={fullName(customer) ? 'font-medium' : 'text-muted'}>
-          {fullName(customer) ?? "Ім'я не вказано"}
+        <span className={customerFullName(customer) ? 'font-medium' : 'text-muted'}>
+          {customerFullName(customer) ?? "Ім'я не вказано"}
         </span>
       </li>
       <li className="flex items-center gap-2">
@@ -37,6 +32,15 @@ function CustomerContacts({ customer }: { customer: CustomerDetailsView }) {
         ) : (
           <span className="text-muted">Телефон не вказано</span>
         )}
+      </li>
+      <li>
+        <Link
+          href={`/admin/customers/${customer.userId}`}
+          className="inline-flex items-center gap-1 font-medium text-foreground hover:underline"
+        >
+          Профіль покупця
+          <ArrowUpRight className="size-3.5" aria-hidden />
+        </Link>
       </li>
     </ul>
   );
