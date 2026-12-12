@@ -9,6 +9,12 @@ import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/toast';
 import { api, ApiError } from '@/lib/api/client';
+import {
+  idempotencyConflictMessage,
+  isAttemptInProgress,
+  isIdempotencyConflict,
+  useIdempotencyKey,
+} from '@/lib/api/idempotency';
 import { useEmailVerificationPrompt } from '@/features/auth/email-verification/email-verification-provider';
 import { UnverifiedEmailNotice } from '@/features/auth/email-verification/unverified-email-notice';
 import { useSession } from '@/features/auth/session';
@@ -153,6 +159,7 @@ export function CheckoutView() {
   const [order, setOrder] = useState<OrderView | null>(null);
   const [payment, setPayment] = useState<PaymentInitiatedView | null>(null);
   const [placing, setPlacing] = useState(false);
+  const orderAttempt = useIdempotencyKey();
   const checkoutQuote = useCheckoutQuote(
     lines,
     deliveryMethod,
@@ -182,17 +189,32 @@ export function CheckoutView() {
     setPlacing(true);
     try {
       await checkoutQuote.syncCart(lines);
-      const placed = await api.post<OrderView>('/orders', {
+      const body = {
         deliveryMethod,
         shippingAddress: { city, street, postalCode },
         ...(checkoutQuote.appliedPromo
           ? { promoCode: checkoutQuote.appliedPromo }
           : {}),
+      };
+      const fingerprint = JSON.stringify({
+        body,
+        lines: lines.map((line) => [line.productId, line.quantity]),
       });
+      const placed = await api.post<OrderView>('/orders', body, {
+        headers: orderAttempt.headersFor(fingerprint),
+      });
+      orderAttempt.reset();
       clear();
       setOrder(placed);
       toast.success('Замовлення оформлено');
     } catch (cause) {
+      if (isIdempotencyConflict(cause)) {
+        if (!isAttemptInProgress(cause)) {
+          orderAttempt.reset();
+        }
+        toast.error(idempotencyConflictMessage(cause));
+        return;
+      }
       if (cause instanceof ApiError && cause.status === 401) {
         await refresh();
         toast.error('Сесія завершилася — увійдіть знову.');

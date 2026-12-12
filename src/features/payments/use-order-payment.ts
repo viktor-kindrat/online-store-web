@@ -3,6 +3,12 @@
 import { useCallback, useState } from 'react';
 import { useToast } from '@/components/ui/toast';
 import { api } from '@/lib/api/client';
+import {
+  idempotencyConflictMessage,
+  isAttemptInProgress,
+  isIdempotencyConflict,
+  useIdempotencyKey,
+} from '@/lib/api/idempotency';
 import type { PaymentInitiatedView } from '@/lib/api/types';
 
 const TRUSTED_PAYMENT_ORIGINS: ReadonlySet<string> = new Set([
@@ -60,6 +66,7 @@ export function isRedirectingToProvider(payment: PaymentInitiatedView): boolean 
 export function useOrderPayment() {
   const toast = useToast();
   const [payingOrderId, setPayingOrderId] = useState<string | null>(null);
+  const paymentAttempt = useIdempotencyKey();
 
   const pay = useCallback(
     async (orderId: string): Promise<PaymentInitiatedView | null> => {
@@ -67,7 +74,10 @@ export function useOrderPayment() {
       try {
         const initiated = await api.post<PaymentInitiatedView>(
           `/orders/${orderId}/payments`,
+          undefined,
+          { headers: paymentAttempt.headersFor(orderId) },
         );
+        paymentAttempt.reset();
         if (isRedirectingToProvider(initiated) && initiated.formFields) {
           const action = trustedPaymentAction(initiated.redirectUrl);
           if (!action) {
@@ -82,12 +92,19 @@ export function useOrderPayment() {
         setPayingOrderId(null);
         return initiated;
       } catch (cause) {
-        toast.reportError(cause, 'Не вдалося здійснити оплату');
+        if (isIdempotencyConflict(cause)) {
+          if (!isAttemptInProgress(cause)) {
+            paymentAttempt.reset();
+          }
+          toast.error(idempotencyConflictMessage(cause));
+        } else {
+          toast.reportError(cause, 'Не вдалося здійснити оплату');
+        }
         setPayingOrderId(null);
         return null;
       }
     },
-    [toast],
+    [toast, paymentAttempt],
   );
 
   return { pay, payingOrderId };

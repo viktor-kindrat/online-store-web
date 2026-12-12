@@ -118,16 +118,34 @@ async function request<TResponse>(
   return data as TResponse;
 }
 
-function withJsonBody(method: string, body: unknown): RequestInit {
-  return body === undefined ? { method } : { method, body: JSON.stringify(body) };
+export interface RequestOptions {
+  headers?: Readonly<Record<string, string>>;
+  signal?: AbortSignal;
+}
+
+function buildInit(
+  method: string,
+  body: unknown,
+  options: RequestOptions = {},
+): RequestInit {
+  return {
+    method,
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    ...(options.headers ? { headers: { ...options.headers } } : {}),
+    ...(options.signal ? { signal: options.signal } : {}),
+  };
 }
 
 export const api = {
-  get: <TResponse>(path: string): Promise<TResponse> => request<TResponse>(path),
-  post: <TResponse>(path: string, body?: unknown): Promise<TResponse> =>
-    request<TResponse>(path, withJsonBody('POST', body)),
+  get: <TResponse>(path: string, options?: RequestOptions): Promise<TResponse> =>
+    request<TResponse>(path, buildInit('GET', undefined, options)),
+  post: <TResponse>(
+    path: string,
+    body?: unknown,
+    options?: RequestOptions,
+  ): Promise<TResponse> => request<TResponse>(path, buildInit('POST', body, options)),
   patch: <TResponse>(path: string, body?: unknown): Promise<TResponse> =>
-    request<TResponse>(path, withJsonBody('PATCH', body)),
+    request<TResponse>(path, buildInit('PATCH', body)),
   del: <TResponse>(path: string): Promise<TResponse> =>
-    request<TResponse>(path, { method: 'DELETE' }),
+    request<TResponse>(path, buildInit('DELETE', undefined)),
 };
