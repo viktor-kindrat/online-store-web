@@ -1,8 +1,8 @@
 import { ImageOff } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { DeliveryMethodName } from '@/features/delivery/use-delivery-methods';
 import type { AdminOrderView, OrderItemView } from '@/lib/api/types';
-import { deliveryMethodLabel } from '@/lib/utils/labels';
 import { mediaUrl } from '@/lib/utils/media';
 import { formatMinor } from '@/lib/utils/money';
 import { CustomerDetailsCard } from './customer-details-card';
@@ -86,7 +86,9 @@ function DeliverySection({ order }: { order: AdminOrderView }) {
       <dl className="flex flex-col gap-2 text-sm">
         <div>
           <dt className="text-xs text-muted">Спосіб</dt>
-          <dd>{deliveryMethodLabel(order.deliveryMethod)}</dd>
+          <dd>
+            <DeliveryMethodName code={order.deliveryMethod} />
+          </dd>
         </div>
         <div>
           <dt className="text-xs text-muted">Адреса</dt>

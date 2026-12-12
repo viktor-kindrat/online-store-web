@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { CheckCircle2, CreditCard, Lock } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
 import { FormField } from '@/components/ui/form-field';
@@ -36,6 +36,7 @@ import {
   useOrderLimits,
 } from '@/features/checkout/order-limits';
 import { PromoCodeField } from '@/features/checkout/promo-code-field';
+import { useDeliveryMethods } from '@/features/delivery/use-delivery-methods';
 import {
   promoErrorMessage,
   useCheckoutQuote,
@@ -45,14 +46,13 @@ import {
   useOrderPayment,
 } from '@/features/payments/use-order-payment';
 import type {
-  DeliveryMethod,
   OrderView,
   PaymentInitiatedView,
   QuoteView,
 } from '@/lib/api/types';
 import { formatMinor } from '@/lib/utils/money';
 import { mediaUrl } from '@/lib/utils/media';
-import { deliveryMethodLabel, orderStatusLabel } from '@/lib/utils/labels';
+import { orderStatusLabel } from '@/lib/utils/labels';
 
 const LIMIT_ERROR_MESSAGES: Record<string, string> = {
   ORDER_TOTAL_LIMIT_EXCEEDED:
@@ -158,7 +158,8 @@ export function CheckoutView() {
   const limits = useOrderLimits();
   const overLimit = exceedsSubtotalLimit(subtotalMinor, limits);
 
-  const [methods, setMethods] = useState<DeliveryMethod[]>([]);
+  const deliveryMethods = useDeliveryMethods();
+  const methods = deliveryMethods.data ?? [];
   const [order, setOrder] = useState<OrderView | null>(null);
   const [payment, setPayment] = useState<PaymentInitiatedView | null>(null);
   const orderAttempt = useIdempotencyKey();
@@ -178,25 +179,6 @@ export function CheckoutView() {
     deliveryMethod,
     Boolean(user) && ready,
   );
-
-  useEffect(() => {
-    let active = true;
-    api
-      .get<DeliveryMethod[]>('/delivery-methods')
-      .then((loaded) => {
-        if (active) {
-          setMethods(loaded);
-        }
-      })
-      .catch((cause: unknown) => {
-        if (active) {
-          toast.reportError(cause, 'Не вдалося завантажити доставку');
-        }
-      });
-    return () => {
-      active = false;
-    };
-  }, [toast]);
 
   async function placeOrder(delivery: DeliveryFormValues): Promise<void> {
     try {
@@ -358,15 +340,21 @@ export function CheckoutView() {
           <p className="text-sm text-muted">Ви увійшли як {user.email}</p>
         </div>
         {user.emailVerified ? null : <UnverifiedEmailNotice email={user.email} />}
-        <FormField label="Спосіб доставки" error={errors.deliveryMethod?.message}>
+        <FormField
+          label="Спосіб доставки"
+          error={
+            errors.deliveryMethod?.message ??
+            (deliveryMethods.error ? 'Не вдалося завантажити способи доставки' : undefined)
+          }
+        >
           <Controller
             control={control}
             name="deliveryMethod"
             render={({ field }) => (
-              <Select fullWidth {...field}>
+              <Select fullWidth disabled={deliveryMethods.data === null} {...field}>
                 {methods.map((method) => (
                   <option key={method.code} value={method.code}>
-                    {deliveryMethodLabel(method.code)} ({formatMinor(method.feeMinor)})
+                    {method.name} ({formatMinor(method.feeMinor)})
                   </option>
                 ))}
               </Select>
