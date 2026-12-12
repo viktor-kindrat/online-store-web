@@ -1,23 +1,11 @@
 import { Suspense } from 'react';
-import { CatalogView } from '@/features/catalog/catalog-view';
-import {
-  ProductCardGridSkeleton,
-  Skeleton,
-} from '@/components/ui/skeleton';
-
-function CatalogFallback() {
-  return (
-    <section className="flex flex-col gap-6">
-      <Skeleton className="h-8 w-48" />
-      <ProductCardGridSkeleton count={6} />
-    </section>
-  );
-}
+import { AllProductsSection } from '@/features/catalog/catalog-section';
+import { CatalogSkeleton } from '@/features/catalog/catalog-skeletons';
 
 export default function HomePage() {
   return (
-    <Suspense fallback={<CatalogFallback />}>
-      <CatalogView />
+    <Suspense fallback={<CatalogSkeleton withHero />}>
+      <AllProductsSection />
     </Suspense>
   );
 }

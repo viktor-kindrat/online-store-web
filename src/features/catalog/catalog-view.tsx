@@ -1,184 +1,61 @@
 'use client';
 
-import { ImageOff, Search, SearchX } from 'lucide-react';
+import { Search, SearchX } from 'lucide-react';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { api, ApiError } from '@/lib/api/client';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Button, buttonClasses } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
-import { useToast } from '@/components/ui/toast';
 import {
   ProductCardGridSkeleton,
   ProductCardSkeleton,
-  Skeleton,
 } from '@/components/ui/skeleton';
 import type { Category, Paginated, Product } from '@/lib/api/types';
-import { excerpt, toPlainText } from '@/lib/utils/html';
-import { mediaUrl } from '@/lib/utils/media';
-import { formatMinor } from '@/lib/utils/money';
 import { pluralizeProducts } from '@/lib/utils/plural';
-import { CatalogHero } from './catalog-hero';
+import { DEFAULT_SORT, SORT_OPTIONS, type CatalogQuery } from './catalog-query';
+import { ProductCard } from './product-card';
+import { useCatalogProducts } from './use-catalog-products';
 
-const PAGE_SIZE = 12;
-const DEFAULT_SORT = 'name-asc';
+const SEARCH_DEBOUNCE_MS = 350;
+const SEARCH_MAX_LENGTH = 200;
 
-type SortField = 'name' | 'price';
-type SortOrder = 'asc' | 'desc';
+interface CatalogViewProps {
+  categories: Category[];
+  activeCategory: Category | null;
+  initialPage: Paginated<Product>;
+  hero?: ReactNode;
+}
 
-const SORT_OPTIONS: ReadonlyArray<{ value: string; label: string }> = [
-  { value: 'name-asc', label: 'Назва: А–Я' },
-  { value: 'name-desc', label: 'Назва: Я–А' },
-  { value: 'price-asc', label: 'Ціна: від дешевих' },
-  { value: 'price-desc', label: 'Ціна: від дорогих' },
-];
+function pillClass(isActive: boolean): string {
+  return `inline-flex h-9 items-center whitespace-nowrap rounded-full border px-4 text-sm transition-colors ${
+    isActive
+      ? 'border-foreground bg-foreground text-background'
+      : 'border-border hover:border-border-strong hover:bg-surface-muted'
+  }`;
+}
 
-export function CatalogView() {
-  const params = useParams();
-  const toast = useToast();
-  const slug = typeof params.slug === 'string' ? params.slug : null;
-
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [categoriesLoaded, setCategoriesLoaded] = useState(false);
+export function CatalogView({
+  categories,
+  activeCategory,
+  initialPage,
+  hero = null,
+}: CatalogViewProps) {
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState(DEFAULT_SORT);
-
-  const activeCategory =
-    slug !== null ? (categories.find((item) => item.slug === slug) ?? null) : null;
-  const categoryId = activeCategory?.id ?? null;
-  const slugMissing =
-    slug !== null && categoriesLoaded && activeCategory === null;
-  const ready = slug === null || categoriesLoaded;
-
-  const [products, setProducts] = useState<Product[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [totalPages, setTotalPages] = useState(1);
-  const [total, setTotal] = useState(0);
-  const [loadedCount, setLoadedCount] = useState(0);
-  const loadingRef = useRef(false);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
-
-  const [sortBy, sortOrder] = sort.split('-') as [SortField, SortOrder];
-
-  const buildUrl = useCallback(
-    (page: number): string => {
-      const params = new URLSearchParams({
-        page: String(page),
-        limit: String(PAGE_SIZE),
-        sortBy,
-        sortOrder,
-      });
-      if (categoryId) {
-        params.set('categoryId', categoryId);
-      }
-      if (search) {
-        params.set('search', search);
-      }
-      return `/products?${params.toString()}`;
-    },
-    [categoryId, search, sortBy, sortOrder],
+  const categoryId = activeCategory?.id ?? null;
+  const query = useMemo<CatalogQuery>(
+    () => ({ categoryId, search, sort }),
+    [categoryId, search, sort],
   );
+  const catalog = useCatalogProducts(query, initialPage);
+  const { loadMore } = catalog;
 
   useEffect(() => {
-    const timer = setTimeout(() => setSearch(searchInput.trim()), 350);
+    const timer = setTimeout(() => setSearch(searchInput.trim()), SEARCH_DEBOUNCE_MS);
     return () => clearTimeout(timer);
   }, [searchInput]);
-
-  useEffect(() => {
-    let active = true;
-    api
-      .get<Category[]>('/categories')
-      .then((loaded) => {
-        if (active) {
-          setCategories(loaded);
-        }
-      })
-      .catch(() => undefined)
-      .finally(() => {
-        if (active) {
-          setCategoriesLoaded(true);
-        }
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!ready || slugMissing) {
-      return;
-    }
-    let active = true;
-    loadingRef.current = true;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setLoading(true);
-    api
-      .get<Paginated<Product>>(buildUrl(1))
-      .then((result) => {
-        if (!active) {
-          return;
-        }
-        setProducts(result.items);
-        setTotalPages(result.totalPages);
-        setTotal(result.total);
-        setLoadedCount(1);
-        setError(null);
-      })
-      .catch((cause: unknown) => {
-        if (!active) {
-          return;
-        }
-        setProducts([]);
-        setLoadedCount(0);
-        setTotalPages(1);
-        setTotal(0);
-        setError(
-          cause instanceof ApiError
-            ? cause.message
-            : 'Не вдалося завантажити товари',
-        );
-      })
-      .finally(() => {
-        if (!active) {
-          return;
-        }
-        loadingRef.current = false;
-        setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [buildUrl, ready, slugMissing]);
-
-  const loadMore = useCallback((): void => {
-    if (loadingRef.current || loadedCount === 0) {
-      return;
-    }
-    const page = loadedCount + 1;
-    if (page > totalPages) {
-      return;
-    }
-    loadingRef.current = true;
-    setLoading(true);
-    api
-      .get<Paginated<Product>>(buildUrl(page))
-      .then((result) => {
-        setProducts((current) => [...current, ...result.items]);
-        setTotalPages(result.totalPages);
-        setTotal(result.total);
-        setLoadedCount(page);
-      })
-      .catch((cause: unknown) => {
-        toast.reportError(cause, 'Не вдалося завантажити товари');
-      })
-      .finally(() => {
-        loadingRef.current = false;
-        setLoading(false);
-      });
-  }, [loadedCount, totalPages, buildUrl, toast]);
 
   useEffect(() => {
     const sentinel = sentinelRef.current;
@@ -191,13 +68,9 @@ export function CatalogView() {
       }
     });
     observer.observe(sentinel);
-    return () => {
-      observer.disconnect();
-    };
+    return () => observer.disconnect();
   }, [loadMore]);
 
-  const hasMore = loadedCount < totalPages;
-  const firstLoading = loading && loadedCount === 0;
   const filtersActive = search !== '' || sort !== DEFAULT_SORT;
 
   function resetFilters(): void {
@@ -206,38 +79,27 @@ export function CatalogView() {
     setSort(DEFAULT_SORT);
   }
 
-  const pillClass = (isActive: boolean): string =>
-    `inline-flex h-9 items-center whitespace-nowrap rounded-full border px-4 text-sm transition-colors ${
-      isActive
-        ? 'border-foreground bg-foreground text-background'
-        : 'border-border hover:border-border-strong hover:bg-surface-muted'
-    }`;
-
   return (
     <section className="flex flex-col gap-6">
-      {slug === null ? <CatalogHero categories={categories} /> : null}
+      {hero}
 
-      {slug !== null && !categoriesLoaded ? (
-        <Skeleton className="h-8 w-48" />
-      ) : (
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h1 className="font-display text-3xl font-semibold tracking-tight">
-            {activeCategory ? activeCategory.name : 'Усі товари'}
-          </h1>
-          {!firstLoading && total > 0 ? (
-            <p className="text-sm text-muted tabular-nums" aria-live="polite">
-              {pluralizeProducts(total)}
-            </p>
-          ) : null}
-        </div>
-      )}
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h1 className="font-display text-3xl font-semibold tracking-tight">
+          {activeCategory ? activeCategory.name : 'Усі товари'}
+        </h1>
+        {!catalog.loadingFirstPage && catalog.total > 0 ? (
+          <p className="text-sm text-muted tabular-nums" aria-live="polite">
+            {pluralizeProducts(catalog.total)}
+          </p>
+        ) : null}
+      </div>
 
       <div className="flex flex-col gap-3">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <Input
             type="search"
             value={searchInput}
-            maxLength={200}
+            maxLength={SEARCH_MAX_LENGTH}
             onChange={(event) => setSearchInput(event.target.value)}
             placeholder="Пошук за назвою…"
             aria-label="Пошук товарів"
@@ -259,11 +121,14 @@ export function CatalogView() {
             </Select>
           </label>
         </div>
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
+        <nav
+          aria-label="Категорії"
+          className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
+        >
           <Link
             href="/"
-            aria-current={slug === null ? 'page' : undefined}
-            className={pillClass(slug === null)}
+            aria-current={activeCategory === null ? 'page' : undefined}
+            className={pillClass(activeCategory === null)}
           >
             Усі товари
           </Link>
@@ -271,31 +136,26 @@ export function CatalogView() {
             <Link
               key={category.id}
               href={`/category/${category.slug}`}
-              aria-current={slug === category.slug ? 'page' : undefined}
-              className={pillClass(slug === category.slug)}
+              aria-current={category.id === categoryId ? 'page' : undefined}
+              className={pillClass(category.id === categoryId)}
             >
               {category.name}
             </Link>
           ))}
-        </div>
+        </nav>
       </div>
 
-      {slugMissing ? (
-        <p className="text-muted">
-          Категорію не знайдено.{' '}
-          <Link href="/" className="underline">
-            До всіх товарів
-          </Link>
-        </p>
-      ) : error && products.length === 0 ? (
-        <p className="text-danger-text">{error}</p>
-      ) : firstLoading ? (
+      {catalog.error ? (
+        <p className="text-danger-text">{catalog.error}</p>
+      ) : catalog.loadingFirstPage ? (
         <ProductCardGridSkeleton count={6} />
-      ) : products.length === 0 ? (
+      ) : catalog.products.length === 0 ? (
         <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border px-6 py-12 text-center">
           <SearchX className="size-8 text-muted" aria-hidden />
           <p className="font-medium">
-            {search ? `За запитом «${search}» нічого не знайдено` : 'У цій категорії поки немає товарів'}
+            {search
+              ? `За запитом «${search}» нічого не знайдено`
+              : 'У цій категорії поки немає товарів'}
           </p>
           <p className="max-w-sm text-sm text-muted">
             Перевірте написання, спробуйте коротший запит або перегляньте інші категорії.
@@ -306,7 +166,7 @@ export function CatalogView() {
                 Скинути пошук
               </Button>
             ) : null}
-            {slug !== null ? (
+            {activeCategory !== null ? (
               <Link href="/" className={buttonClasses({ variant: 'secondary' })}>
                 Усі товари
               </Link>
@@ -316,43 +176,11 @@ export function CatalogView() {
       ) : (
         <>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {products.map((product) => {
-              const image = mediaUrl(product.primaryImageUrl);
-              return (
-                <Link
-                  key={product.id}
-                  href={`/products/${product.id}`}
-                  className="group flex flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-[var(--shadow-1)] transition-all hover:-translate-y-0.5 hover:border-border-strong hover:shadow-[var(--shadow-2)]"
-                >
-                  <div className="aspect-square w-full overflow-hidden bg-surface-muted">
-                    {image ? (
-                      <img
-                        src={image}
-                        alt={product.name}
-                        loading="lazy"
-                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                      />
-                    ) : (
-                      <div className="flex h-full w-full flex-col items-center justify-center gap-1 text-sm text-muted">
-                        <ImageOff className="size-6" aria-hidden />
-                        Немає зображення
-                      </div>
-                    )}
-                  </div>
-                  <div className="flex flex-1 flex-col gap-2 p-4">
-                    <h2 className="line-clamp-2 font-medium">{product.name}</h2>
-                    <p className="line-clamp-2 flex-1 text-sm text-muted">
-                      {excerpt(toPlainText(product.description), 110)}
-                    </p>
-                    <p className="text-lg font-semibold tabular-nums">
-                      {formatMinor(product.priceMinor)}
-                    </p>
-                  </div>
-                </Link>
-              );
-            })}
+            {catalog.products.map((product) => (
+              <ProductCard key={product.id} product={product} />
+            ))}
           </div>
-          {loading && hasMore ? (
+          {catalog.loadingMore && catalog.hasMore ? (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               <ProductCardSkeleton />
               <ProductCardSkeleton />
@@ -360,9 +188,9 @@ export function CatalogView() {
             </div>
           ) : null}
           <div ref={sentinelRef} className="h-8" aria-hidden />
-          {!hasMore && !loading && loadedCount > 1 ? (
+          {!catalog.hasMore && !catalog.loadingMore && catalog.loadedPages > 1 ? (
             <p className="text-center text-sm text-muted">
-              Ви переглянули всі товари ({total})
+              Ви переглянули всі товари ({catalog.total})
             </p>
           ) : null}
         </>

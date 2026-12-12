@@ -1,24 +1,12 @@
-'use client';
-
-import { Ban, Check, ChevronRight, ShoppingCart } from 'lucide-react';
+import { Ban, Check, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { api, ApiError } from '@/lib/api/client';
-import { maxLineQuantity, useCart } from '@/features/cart/cart-store';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Skeleton } from '@/components/ui/skeleton';
-import { useToast } from '@/components/ui/toast';
-import type {
-  Category,
-  ProductDetail as ProductDetailModel,
-} from '@/lib/api/types';
+import type { ReactNode } from 'react';
+import type { Category, ProductDetail as ProductDetailModel } from '@/lib/api/types';
 import { mediaUrl } from '@/lib/utils/media';
-import { sanitizeRichText } from '@/lib/utils/rich-text';
 import { formatMinor } from '@/lib/utils/money';
-
-const ADDED_FEEDBACK_MS = 2000;
+import { sanitizeRichText } from '@/lib/utils/rich-text';
+import { ProductGallery } from './product-gallery';
+import { ProductPurchase } from './product-purchase';
 
 const RICH_TEXT_CLASSES = [
   'max-w-none',
@@ -44,30 +32,13 @@ const RICH_TEXT_CLASSES = [
   '[&_img]:rounded-control',
 ].join(' ');
 
-function ProductDetailSkeleton() {
-  return (
-    <div className="flex flex-col gap-6">
-      <Skeleton className="h-4 w-64" />
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">
-        <Skeleton className="aspect-square w-full rounded-xl" />
-        <div className="flex flex-col gap-4">
-          <Skeleton className="h-9 w-3/4" />
-          <Skeleton className="h-4 w-32" />
-          <Skeleton className="h-8 w-28" />
-          <Skeleton className="h-12 w-full" />
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function Breadcrumbs({
   category,
   productName,
 }: {
   category: Category | null;
   productName: string;
-}) {
+}): ReactNode {
   return (
     <nav aria-label="Навігаційний ланцюжок" className="text-sm text-muted">
       <ol className="flex flex-wrap items-center gap-1">
@@ -98,202 +69,39 @@ function Breadcrumbs({
   );
 }
 
-export function ProductDetail() {
-  const params = useParams<{ id: string }>();
-  const { addItem, lines } = useCart();
-  const toast = useToast();
-  const [product, setProduct] = useState<ProductDetailModel | null>(null);
-  const [category, setCategory] = useState<Category | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [quantity, setQuantity] = useState(1);
-  const [selectedImage, setSelectedImage] = useState(0);
-  const [justAdded, setJustAdded] = useState(false);
-  const [buyBoxVisible, setBuyBoxVisible] = useState(true);
-  const buyBoxRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    api
-      .get<ProductDetailModel>(`/products/${params.id}`)
-      .then((loaded) => {
-        if (active) {
-          setProduct(loaded);
-        }
-      })
-      .catch((cause: unknown) => {
-        if (active) {
-          setError(cause instanceof ApiError ? cause.message : 'Товар не знайдено');
-        }
-      });
-    return () => {
-      active = false;
-    };
-  }, [params.id]);
-
-  const categoryId = product?.categoryId ?? null;
-
-  useEffect(() => {
-    if (!categoryId) {
-      return;
-    }
-    let active = true;
-    api
-      .get<Category[]>('/categories')
-      .then((categories) => {
-        if (active) {
-          setCategory(categories.find((item) => item.id === categoryId) ?? null);
-        }
-      })
-      .catch(() => undefined);
-    return () => {
-      active = false;
-    };
-  }, [categoryId]);
-
-  useEffect(() => {
-    if (!justAdded) {
-      return;
-    }
-    const timer = setTimeout(() => setJustAdded(false), ADDED_FEEDBACK_MS);
-    return () => clearTimeout(timer);
-  }, [justAdded]);
-
-  const hasProduct = product !== null;
-
-  useEffect(() => {
-    const box = buyBoxRef.current;
-    if (!box) {
-      return;
-    }
-    const observer = new IntersectionObserver((entries) => {
-      setBuyBoxVisible(entries[0]?.isIntersecting ?? true);
-    });
-    observer.observe(box);
-    return () => observer.disconnect();
-  }, [hasProduct]);
-
-  const sanitizedDescription = useMemo(
-    () => (product ? sanitizeRichText(product.description) : ''),
-    [product],
-  );
-
-  if (error && !product) {
-    return (
-      <div className="flex flex-col gap-3">
-        <p className="text-danger-text">{error}</p>
-        <Link href="/" className="w-fit text-sm underline underline-offset-2">
-          Повернутися до каталогу
-        </Link>
-      </div>
-    );
-  }
-  if (!product) {
-    return <ProductDetailSkeleton />;
-  }
-
-  const galleryUrls = product.images
+function galleryUrls(product: ProductDetailModel): string[] {
+  const urls = product.images
     .map((image) => mediaUrl(image.url))
     .filter((url): url is string => url !== null);
-  const fallbackImage = mediaUrl(product.primaryImageUrl);
-  const mainImage = galleryUrls[selectedImage] ?? galleryUrls[0] ?? fallbackImage;
+  const fallback = mediaUrl(product.primaryImageUrl);
+  return urls.length > 0 || !fallback ? urls : [fallback];
+}
+
+export function ProductDetail({
+  product,
+  category,
+}: {
+  product: ProductDetailModel;
+  category: Category | null;
+}): ReactNode {
   const inStock = product.availableQuantity > 0;
-  const perOrderLimit = maxLineQuantity(product.maxPerOrder);
-  const inCart =
-    lines.find((line) => line.productId === product.id)?.quantity ?? 0;
-  const maxQuantity = Math.min(
-    product.availableQuantity,
-    Math.max(0, perOrderLimit - inCart),
-  );
-  const canAdd = inStock && maxQuantity > 0;
-  const selectedQuantity = Math.min(quantity, Math.max(1, maxQuantity));
-  const price = formatMinor(product.priceMinor);
-
-  function handleAddToCart(): void {
-    if (!product || !canAdd) {
-      return;
-    }
-    addItem(
-      {
-        productId: product.id,
-        name: product.name,
-        unitPriceMinor: product.priceMinor,
-        maxPerOrder: product.maxPerOrder,
-        imageUrl: product.primaryImageUrl,
-      },
-      selectedQuantity,
-    );
-    setJustAdded(true);
-    toast.success(`«${product.name}» додано в кошик`, {
-      label: 'Перейти до кошика',
-      href: '/cart',
-    });
-  }
-
-  const addButtonContent = !inStock ? (
-    'Немає в наявності'
-  ) : justAdded ? (
-    <>
-      <Check className="size-4" aria-hidden />
-      Додано
-    </>
-  ) : !canAdd ? (
-    'Ліміт уже в кошику'
-  ) : (
-    <>
-      <ShoppingCart className="size-4" aria-hidden />
-      Додати в кошик
-    </>
-  );
+  const description = sanitizeRichText(product.description);
 
   return (
     <article className="flex flex-col gap-6 pb-20 lg:pb-0">
       <Breadcrumbs category={category} productName={product.name} />
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
-        <div className="flex flex-col gap-3">
-          <div className="aspect-square w-full overflow-hidden rounded-xl border border-border bg-surface-muted">
-            {mainImage ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={mainImage}
-                alt={product.name}
-                className="h-full w-full object-contain"
-              />
-            ) : (
-              <div className="flex h-full w-full items-center justify-center text-sm text-muted">
-                Немає зображення
-              </div>
-            )}
-          </div>
-          {galleryUrls.length > 1 ? (
-            <div className="flex flex-wrap gap-2">
-              {galleryUrls.map((url, index) => (
-                <button
-                  key={url}
-                  type="button"
-                  onClick={() => setSelectedImage(index)}
-                  aria-label={`Фото ${index + 1}`}
-                  aria-pressed={index === selectedImage}
-                  className={`h-16 w-16 overflow-hidden rounded-control border transition-colors ${
-                    index === selectedImage
-                      ? 'border-foreground'
-                      : 'border-border hover:border-border-strong'
-                  }`}
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={url} alt="" className="h-full w-full object-cover" />
-                </button>
-              ))}
-            </div>
-          ) : null}
-        </div>
+        <ProductGallery name={product.name} imageUrls={galleryUrls(product)} />
 
         <div className="flex flex-col gap-5 lg:sticky lg:top-24">
           <h1 className="font-display text-3xl font-semibold tracking-tight">
             {product.name}
           </h1>
 
-          <p className="text-3xl font-semibold tabular-nums">{price}</p>
+          <p className="text-3xl font-semibold tabular-nums">
+            {formatMinor(product.priceMinor)}
+          </p>
 
           {inStock ? (
             <p className="inline-flex items-center gap-1.5 text-sm text-success-text">
@@ -307,41 +115,16 @@ export function ProductDetail() {
             </p>
           )}
 
-          <div ref={buyBoxRef} className="flex items-end gap-3">
-            <label className="flex flex-col gap-1 text-sm">
-              <span className="text-muted">Кількість</span>
-              <Input
-                type="number"
-                inputMode="numeric"
-                min={1}
-                max={maxQuantity}
-                value={selectedQuantity}
-                disabled={!canAdd}
-                onChange={(event) =>
-                  setQuantity(
-                    Math.min(maxQuantity, Math.max(1, Number(event.target.value))),
-                  )
-                }
-                className="h-12 w-20"
-              />
-            </label>
-            <Button
-              variant="primary"
-              size="lg"
-              onClick={handleAddToCart}
-              disabled={!canAdd}
-              className="flex-1"
-            >
-              {addButtonContent}
-            </Button>
-          </div>
-
-          {inStock ? (
-            <p className="-mt-2 text-sm text-muted">
-              Не більше {perOrderLimit} шт. в одному замовленні
-              {inCart > 0 ? ` · у кошику вже ${inCart}` : ''}
-            </p>
-          ) : null}
+          <ProductPurchase
+            product={{
+              id: product.id,
+              name: product.name,
+              priceMinor: product.priceMinor,
+              maxPerOrder: product.maxPerOrder,
+              primaryImageUrl: product.primaryImageUrl,
+              availableQuantity: product.availableQuantity,
+            }}
+          />
 
           {product.attributes.length > 0 ? (
             <section className="flex flex-col gap-2 border-t border-border pt-5">
@@ -366,28 +149,9 @@ export function ProductDetail() {
         <h2 className="text-lg font-semibold">Опис</h2>
         <div
           className={RICH_TEXT_CLASSES}
-          dangerouslySetInnerHTML={{ __html: sanitizedDescription }}
+          dangerouslySetInnerHTML={{ __html: description }}
         />
       </section>
-
-      {inStock && !buyBoxVisible ? (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/95 px-4 py-3 backdrop-blur-md lg:hidden">
-          <div className="mx-auto flex max-w-5xl items-center gap-3">
-            <div className="flex min-w-0 flex-1 flex-col">
-              <span className="truncate text-sm text-muted">{product.name}</span>
-              <span className="text-lg font-semibold tabular-nums">{price}</span>
-            </div>
-            <Button
-              variant="primary"
-              size="lg"
-              onClick={handleAddToCart}
-              disabled={!canAdd}
-            >
-              {addButtonContent}
-            </Button>
-          </div>
-        </div>
-      ) : null}
     </article>
   );
 }

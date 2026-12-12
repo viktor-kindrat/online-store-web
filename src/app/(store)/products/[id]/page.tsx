@@ -1,83 +1,32 @@
 import type { Metadata } from 'next';
-import { connection } from 'next/server';
+import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
+import { getCategories, getProduct } from '@/features/catalog/catalog-data';
+import { productMetadata } from '@/features/catalog/catalog-metadata';
 import { ProductDetail } from '@/features/catalog/product-detail';
-import { Skeleton } from '@/components/ui/skeleton';
-import { excerpt, toPlainText } from '@/lib/utils/html';
+import { ProductDetailSkeleton } from '@/features/catalog/catalog-skeletons';
 
-interface ProductSummary {
-  name: string;
-  description: string;
-}
+type ProductPageProps = PageProps<'/products/[id]'>;
 
-async function fetchProduct(id: string): Promise<ProductSummary | null> {
-  const base =
-    process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000/api/v1';
-  try {
-    const response = await fetch(`${base}/products/${encodeURIComponent(id)}`, {
-      next: { revalidate: 300 },
-    });
-    if (!response.ok) {
-      return null;
-    }
-    return (await response.json()) as ProductSummary;
-  } catch {
-    return null;
-  }
-}
-
-export async function generateMetadata({
-  params,
-}: PageProps<'/products/[id]'>): Promise<Metadata> {
+export async function generateMetadata({ params }: ProductPageProps): Promise<Metadata> {
   const { id } = await params;
-  const product = await fetchProduct(id);
+  return productMetadata(id);
+}
+
+async function ProductContent({ params }: Pick<ProductPageProps, 'params'>) {
+  const { id } = await params;
+  const [product, categories] = await Promise.all([getProduct(id), getCategories()]);
   if (!product) {
-    return { title: 'Товар' };
+    notFound();
   }
-  const description = excerpt(toPlainText(product.description), 160);
-  return {
-    title: product.name,
-    description,
-    openGraph: { title: product.name, description },
-  };
+  const category = categories.find((item) => item.id === product.categoryId) ?? null;
+  return <ProductDetail product={product} category={category} />;
 }
 
-function ProductDetailFallback() {
+export default function ProductPage({ params }: ProductPageProps) {
   return (
-    <div className="flex flex-col gap-6">
-      <Skeleton className="h-4 w-64" />
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">
-        <Skeleton className="aspect-square w-full rounded-xl" />
-        <div className="flex flex-col gap-4">
-          <Skeleton className="h-9 w-3/4" />
-          <Skeleton className="h-8 w-28" />
-          <Skeleton className="h-12 w-full" />
-        </div>
-      </div>
-    </div>
-  );
-}
-
-async function Connection() {
-  await connection();
-  return null;
-}
-
-function DynamicMarker() {
-  return (
-    <Suspense>
-      <Connection />
+    <Suspense fallback={<ProductDetailSkeleton />}>
+      <ProductContent params={params} />
     </Suspense>
-  );
-}
-
-export default function ProductPage() {
-  return (
-    <>
-      <Suspense fallback={<ProductDetailFallback />}>
-        <ProductDetail />
-      </Suspense>
-      <DynamicMarker />
-    </>
   );
 }

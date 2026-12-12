@@ -1,19 +1,18 @@
-'use client';
-
+import Image from 'next/image';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
-import { api } from '@/lib/api/client';
+import { Suspense, type ReactNode } from 'react';
 import { buttonClasses } from '@/components/ui/button';
-import type { Category, Paginated, Product } from '@/lib/api/types';
+import type { Category } from '@/lib/api/types';
 import { mediaUrl } from '@/lib/utils/media';
-
-const HERO_CATEGORY_SLUGS = ['watches', 'bags', 'dresses'];
+import { getMostExpensiveProduct, heroCategories } from './catalog-data';
 
 const TILE_LAYOUT = [
   'left-1/2 top-1/2 z-20 size-52 -translate-x-1/2 -translate-y-1/2',
   'bottom-2 left-0 z-10 size-36 -rotate-6',
   'right-0 top-2 z-10 size-36 rotate-6',
 ];
+const MAIN_TILE_SIZE = '208px';
+const SIDE_TILE_SIZE = '144px';
 
 interface HeroTile {
   id: string;
@@ -21,46 +20,18 @@ interface HeroTile {
   imageUrl: string;
 }
 
-function useHeroTiles(featured: Category[]): HeroTile[] {
-  const [tiles, setTiles] = useState<HeroTile[]>([]);
-  const key = featured.map((category) => category.id).join(',');
-
-  useEffect(() => {
-    if (!key) {
-      return;
-    }
-    let active = true;
-    Promise.all(
-      key.split(',').map((categoryId) =>
-        api
-          .get<Paginated<Product>>(
-            `/products?page=1&limit=1&sortBy=price&sortOrder=desc&categoryId=${categoryId}`,
-          )
-          .then((result) => result.items[0] ?? null)
-          .catch(() => null),
-      ),
-    ).then((products) => {
-      if (!active) {
-        return;
-      }
-      setTiles(
-        products.flatMap((product) => {
-          const imageUrl = product ? mediaUrl(product.primaryImageUrl) : null;
-          return product && imageUrl
-            ? [{ id: product.id, name: product.name, imageUrl }]
-            : [];
-        }),
-      );
-    });
-    return () => {
-      active = false;
-    };
-  }, [key]);
-
-  return tiles;
+async function loadHeroTiles(featured: readonly Category[]): Promise<HeroTile[]> {
+  const products = await Promise.all(
+    featured.map((category) => getMostExpensiveProduct(category.id)),
+  );
+  return products.flatMap((product) => {
+    const imageUrl = product ? mediaUrl(product.primaryImageUrl) : null;
+    return product && imageUrl ? [{ id: product.id, name: product.name, imageUrl }] : [];
+  });
 }
 
-function HeroCollage({ tiles }: { tiles: HeroTile[] }) {
+async function HeroCollage({ featured }: { featured: readonly Category[] }) {
+  const tiles = await loadHeroTiles(featured);
   if (tiles.length === 0) {
     return null;
   }
@@ -73,19 +44,22 @@ function HeroCollage({ tiles }: { tiles: HeroTile[] }) {
           aria-label={tile.name}
           className={`absolute overflow-hidden rounded-2xl border-4 border-surface bg-surface-muted shadow-[var(--shadow-3)] transition-transform duration-300 hover:z-30 hover:scale-[1.04] ${TILE_LAYOUT[index] ?? ''}`}
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={tile.imageUrl} alt="" className="h-full w-full object-cover" />
+          <Image
+            src={tile.imageUrl}
+            alt=""
+            fill
+            unoptimized
+            sizes={index === 0 ? MAIN_TILE_SIZE : SIDE_TILE_SIZE}
+            className="object-cover"
+          />
         </Link>
       ))}
     </div>
   );
 }
 
-export function CatalogHero({ categories }: { categories: Category[] }) {
-  const featured = HERO_CATEGORY_SLUGS.map((slug) =>
-    categories.find((category) => category.slug === slug),
-  ).filter((category): category is Category => category !== undefined);
-  const tiles = useHeroTiles(featured);
+export function CatalogHero({ categories }: { categories: readonly Category[] }): ReactNode {
+  const featured = heroCategories(categories);
 
   return (
     <div className="relative overflow-hidden rounded-2xl border border-border bg-surface shadow-[var(--shadow-1)]">
@@ -122,7 +96,9 @@ export function CatalogHero({ categories }: { categories: Category[] }) {
             </div>
           ) : null}
         </div>
-        <HeroCollage tiles={tiles} />
+        <Suspense fallback={null}>
+          <HeroCollage featured={featured} />
+        </Suspense>
       </div>
     </div>
   );
