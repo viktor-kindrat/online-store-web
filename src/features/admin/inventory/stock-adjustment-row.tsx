@@ -12,9 +12,16 @@ import { wholeNumber } from '@/lib/validation/fields';
 
 const MAX_ON_HAND = 1_000_000;
 
-const stockAdjustmentSchema = z.object({ onHand: wholeNumber(0, MAX_ON_HAND) });
+const STOCK_BELOW_RESERVED_MESSAGE =
+  'Не можна встановити залишок менший за зарезервовану кількість.';
 
-type StockAdjustment = z.infer<typeof stockAdjustmentSchema>;
+function stockAdjustmentSchema(reserved: number) {
+  return z.object({
+    onHand: wholeNumber(0, MAX_ON_HAND).min(reserved, STOCK_BELOW_RESERVED_MESSAGE),
+  });
+}
+
+type StockAdjustment = z.infer<ReturnType<typeof stockAdjustmentSchema>>;
 
 export interface InventoryRow {
   productId: string;
@@ -36,7 +43,7 @@ export function StockAdjustmentRow({ row, onSave }: StockAdjustmentRowProps): Re
     handleSubmit,
     formState: { errors, isDirty, isSubmitting },
   } = useForm({
-    resolver: zodResolver(stockAdjustmentSchema),
+    resolver: zodResolver(stockAdjustmentSchema(row.reserved)),
     defaultValues: { onHand: row.onHand },
   });
 
@@ -52,7 +59,7 @@ export function StockAdjustmentRow({ row, onSave }: StockAdjustmentRowProps): Re
           <Input
             type="number"
             inputMode="numeric"
-            min={0}
+            min={row.reserved}
             max={MAX_ON_HAND}
             aria-label={`Кількість на складі: ${row.name}`}
             aria-invalid={errors.onHand ? true : undefined}
