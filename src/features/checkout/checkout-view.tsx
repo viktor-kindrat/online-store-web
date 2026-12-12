@@ -267,7 +267,7 @@ export function CheckoutView() {
       <section className="flex flex-col gap-4">
         <p className="inline-flex items-center gap-2 text-success">
           <CheckCircle2 className="size-5" aria-hidden />
-          Замовлення <span className="font-mono">{order.id}</span> створено —{' '}
+          Замовлення <span className="font-medium tabular-nums">{order.number}</span> створено —{' '}
           {orderStatusLabel(order.status)}
         </p>
         <p className="text-lg">
@@ -303,6 +303,9 @@ export function CheckoutView() {
             {payingOrderId ? 'Перехід до оплати…' : 'Сплатити'}
           </Button>
         )}
+        <Link href="/orders" className="w-fit text-sm text-muted hover:text-foreground hover:underline">
+          Усі мої замовлення
+        </Link>
       </section>
     );
   }
