@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { OrderStatus, ProductStatus } from '@/lib/api/types';
+import type { DiscountType, OrderStatus, ProductStatus } from '@/lib/api/types';
 
 export type BadgeTone = 'neutral' | 'success' | 'warning' | 'info' | 'danger';
 
@@ -50,4 +50,13 @@ export function orderStatusTone(status: OrderStatus): BadgeTone {
 
 export function productStatusTone(status: ProductStatus): BadgeTone {
   return PRODUCT_STATUS_TONES[status] ?? 'neutral';
+}
+
+const DISCOUNT_TYPE_TONES: Record<DiscountType, BadgeTone> = {
+  PERCENTAGE: 'info',
+  FIXED_AMOUNT: 'neutral',
+};
+
+export function discountTypeTone(type: DiscountType): BadgeTone {
+  return DISCOUNT_TYPE_TONES[type] ?? 'neutral';
 }

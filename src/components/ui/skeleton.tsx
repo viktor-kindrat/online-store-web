@@ -36,26 +36,3 @@ export function ProductCardGridSkeleton({
     </section>
   );
 }
-
-export function TableRowsSkeleton({
-  rows = 5,
-  cols = 4,
-}: {
-  rows?: number;
-  cols?: number;
-}): ReactNode {
-  return (
-    <div className="flex flex-col gap-2">
-      {Array.from({ length: rows }, (_, row) => (
-        <div key={row} className="flex items-center gap-4">
-          {Array.from({ length: cols }, (_, col) => (
-            <Skeleton
-              key={col}
-              className={`h-5 ${col === 0 ? 'flex-1' : 'w-20'}`}
-            />
-          ))}
-        </div>
-      ))}
-    </div>
-  );
-}

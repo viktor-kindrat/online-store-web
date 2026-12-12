@@ -3,7 +3,7 @@
 import { Plus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { TableRowsSkeleton } from '@/components/ui/skeleton';
+import { Table, TableSkeleton, Tbody, Td, Th, Thead, Tr } from '@/components/ui/table';
 import { useToast } from '@/components/ui/toast';
 import { api } from '@/lib/api/client';
 import type { Category } from '@/lib/api/types';
@@ -79,24 +79,30 @@ export function AdminCategories() {
       </div>
 
       {loading ? (
-        <TableRowsSkeleton rows={4} cols={2} />
+        <TableSkeleton
+          rows={4}
+          columns={[
+            { header: 'Назва', cell: 'h-4 w-40' },
+            { header: 'Slug', cell: 'h-4 w-28' },
+          ]}
+        />
       ) : (
-        <table className="w-full text-left text-sm">
-          <thead className="text-muted">
-            <tr>
-              <th className="py-2">Назва</th>
-              <th>Slug</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
+        <Table>
+          <Thead>
+            <Tr>
+              <Th>Назва</Th>
+              <Th>Slug</Th>
+            </Tr>
+          </Thead>
+          <Tbody>
             {categories.map((category) => (
-              <tr key={category.id}>
-                <td className="py-2">{category.name}</td>
-                <td className="font-mono text-muted">{category.slug}</td>
-              </tr>
+              <Tr key={category.id}>
+                <Td>{category.name}</Td>
+                <Td className="font-mono text-muted">{category.slug}</Td>
+              </Tr>
             ))}
-          </tbody>
-        </table>
+          </Tbody>
+        </Table>
       )}
 
       <CategoryCreateDialog

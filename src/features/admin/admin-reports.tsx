@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { TableRowsSkeleton } from '@/components/ui/skeleton';
+import { Table, TableSkeleton, Tbody, Td, Th, Thead, Tr } from '@/components/ui/table';
 import { useToast } from '@/components/ui/toast';
 import { api } from '@/lib/api/client';
 import type {
@@ -100,56 +100,70 @@ export function AdminReports() {
       <div className="flex flex-col gap-3">
         <h2 className="font-medium">Продажі за категоріями</h2>
         {loading ? (
-          <TableRowsSkeleton rows={5} cols={3} />
+          <TableSkeleton
+            rows={5}
+            columns={[
+              { header: 'Категорія', cell: 'h-4 w-40' },
+              { header: 'Одиниць', align: 'right', cell: 'h-4 w-10' },
+              { header: 'Дохід', align: 'right', cell: 'h-4 w-16' },
+            ]}
+          />
         ) : (
-          <table className="w-full text-left text-sm">
-            <thead className="text-muted">
-              <tr>
-                <th className="py-2">Категорія</th>
-                <th className="pl-6 text-right">Одиниць</th>
-                <th className="pl-6 text-right">Дохід</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
+          <Table>
+            <Thead>
+              <Tr>
+                <Th>Категорія</Th>
+                <Th align="right">Одиниць</Th>
+                <Th align="right">Дохід</Th>
+              </Tr>
+            </Thead>
+            <Tbody>
               {byCategory.map((row) => (
-                <tr key={row.categoryId}>
-                  <td className="py-2">{row.categoryName}</td>
-                  <td className="pl-6 text-right tabular-nums">{row.unitsSold}</td>
-                  <td className="pl-6 text-right tabular-nums font-semibold">
+                <Tr key={row.categoryId}>
+                  <Td>{row.categoryName}</Td>
+                  <Td numeric>{row.unitsSold}</Td>
+                  <Td numeric className="font-semibold">
                     {formatMinor(row.revenueMinor)}
-                  </td>
-                </tr>
+                  </Td>
+                </Tr>
               ))}
-            </tbody>
-          </table>
+            </Tbody>
+          </Table>
         )}
       </div>
 
       <div className="flex flex-col gap-3">
         <h2 className="font-medium">Топ товарів</h2>
         {loading ? (
-          <TableRowsSkeleton rows={5} cols={3} />
+          <TableSkeleton
+            rows={5}
+            columns={[
+              { header: 'Товар', cell: 'h-4 w-40' },
+              { header: 'Одиниць', align: 'right', cell: 'h-4 w-10' },
+              { header: 'Дохід', align: 'right', cell: 'h-4 w-16' },
+            ]}
+          />
         ) : (
-          <table className="w-full text-left text-sm">
-            <thead className="text-muted">
-              <tr>
-                <th className="py-2">Товар</th>
-                <th className="pl-6 text-right">Одиниць</th>
-                <th className="pl-6 text-right">Дохід</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
+          <Table>
+            <Thead>
+              <Tr>
+                <Th>Товар</Th>
+                <Th align="right">Одиниць</Th>
+                <Th align="right">Дохід</Th>
+              </Tr>
+            </Thead>
+            <Tbody>
               {topProducts.map((row) => (
-                <tr key={row.productId}>
-                  <td className="py-2">{row.productName}</td>
-                  <td className="pl-6 text-right tabular-nums">{row.unitsSold}</td>
-                  <td className="pl-6 text-right tabular-nums font-semibold">
+                <Tr key={row.productId}>
+                  <Td>{row.productName}</Td>
+                  <Td numeric>{row.unitsSold}</Td>
+                  <Td numeric className="font-semibold">
                     {formatMinor(row.revenueMinor)}
-                  </td>
-                </tr>
+                  </Td>
+                </Tr>
               ))}
-            </tbody>
-          </table>
+            </Tbody>
+          </Table>
         )}
       </div>
     </section>

@@ -3,8 +3,9 @@
 import { Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { Badge, discountTypeTone } from '@/components/ui/badge';
 import { buttonClasses } from '@/components/ui/button';
-import { TableRowsSkeleton } from '@/components/ui/skeleton';
+import { Table, TableSkeleton, Tbody, Td, Th, Thead, Tr } from '@/components/ui/table';
 import { useToast } from '@/components/ui/toast';
 import type { Promotion } from '@/lib/api/types';
 import { formatMinor } from '@/lib/utils/money';
@@ -53,38 +54,47 @@ export function AdminPromotions() {
       </div>
 
       {loading ? (
-        <TableRowsSkeleton rows={5} cols={5} />
+        <TableSkeleton
+          rows={5}
+          columns={[
+            { header: 'Код', cell: 'h-4 w-28' },
+            { header: 'Тип', cell: 'h-5 w-16 rounded-full' },
+            { header: 'Значення', align: 'right', cell: 'h-4 w-12' },
+            { header: 'Мін. сума', align: 'right', cell: 'h-4 w-16' },
+            { header: 'Ліміт', align: 'right', cell: 'h-4 w-12' },
+          ]}
+        />
       ) : (
-        <table className="w-full text-left text-sm">
-          <thead className="text-muted">
-            <tr>
-              <th className="py-2">Код</th>
-              <th>Тип</th>
-              <th className="pl-6 text-right">Значення</th>
-              <th className="pl-6 text-right">Мін. сума</th>
-              <th className="pl-6 text-right">Ліміт</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
+        <Table>
+          <Thead>
+            <Tr>
+              <Th>Код</Th>
+              <Th>Тип</Th>
+              <Th align="right">Значення</Th>
+              <Th align="right">Мін. сума</Th>
+              <Th align="right">Ліміт</Th>
+            </Tr>
+          </Thead>
+          <Tbody>
             {promotions.map((promotion) => (
-              <tr key={promotion.id}>
-                <td className="py-2 font-mono">{promotion.code}</td>
-                <td>{discountTypeLabel(promotion.discountType)}</td>
-                <td className="pl-6 text-right tabular-nums">
+              <Tr key={promotion.id}>
+                <Td className="font-mono">{promotion.code}</Td>
+                <Td>
+                  <Badge tone={discountTypeTone(promotion.discountType)}>
+                    {discountTypeLabel(promotion.discountType)}
+                  </Badge>
+                </Td>
+                <Td numeric>
                   {promotion.discountType === 'PERCENTAGE'
                     ? `${promotion.value}%`
                     : formatMinor(promotion.value)}
-                </td>
-                <td className="pl-6 text-right tabular-nums">
-                  {formatMinor(promotion.minOrderMinor)}
-                </td>
-                <td className="pl-6 text-right tabular-nums">
-                  {promotion.usageLimit}
-                </td>
-              </tr>
+                </Td>
+                <Td numeric>{formatMinor(promotion.minOrderMinor)}</Td>
+                <Td numeric>{promotion.usageLimit}</Td>
+              </Tr>
             ))}
-          </tbody>
-        </table>
+          </Tbody>
+        </Table>
       )}
     </section>
   );

@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import { Badge, productStatusTone } from '@/components/ui/badge';
 import { Button, buttonClasses } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
-import { TableRowsSkeleton } from '@/components/ui/skeleton';
+import { Table, TableSkeleton, Tbody, Td, Th, Thead, Tr } from '@/components/ui/table';
 import { useToast } from '@/components/ui/toast';
 import type { Product } from '@/lib/api/types';
 import { formatMinor } from '@/lib/utils/money';
@@ -82,30 +82,38 @@ export function AdminProducts() {
       </div>
 
       {loading ? (
-        <TableRowsSkeleton rows={5} cols={4} />
+        <TableSkeleton
+          rows={5}
+          columns={[
+            { header: 'Назва', cell: 'h-4 w-44' },
+            { header: 'Ціна', align: 'right', cell: 'h-4 w-20' },
+            { header: 'Статус', cell: 'h-5 w-20 rounded-full' },
+            { header: 'Дії', align: 'right', cell: 'h-8 w-52 rounded-control' },
+          ]}
+        />
       ) : (
-        <table className="w-full text-left text-sm">
-          <thead className="text-muted">
-            <tr>
-              <th className="py-2">Назва</th>
-              <th>Ціна</th>
-              <th>Статус</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
+        <Table>
+          <Thead>
+            <Tr>
+              <Th>Назва</Th>
+              <Th align="right">Ціна</Th>
+              <Th>Статус</Th>
+              <Th align="right">Дії</Th>
+            </Tr>
+          </Thead>
+          <Tbody>
             {products.map((product) => (
-              <tr key={product.id}>
-                <td className="py-2">{product.name}</td>
-                <td className="tabular-nums font-semibold">
+              <Tr key={product.id}>
+                <Td>{product.name}</Td>
+                <Td numeric className="font-semibold">
                   {formatMinor(product.priceMinor)}
-                </td>
-                <td>
+                </Td>
+                <Td>
                   <Badge tone={productStatusTone(product.status)}>
                     {productStatusLabel(product.status)}
                   </Badge>
-                </td>
-                <td className="text-right">
+                </Td>
+                <Td align="right">
                   <div className="flex justify-end gap-2">
                     <Link
                       href={`/admin/products/${product.id}/edit`}
@@ -123,11 +131,11 @@ export function AdminProducts() {
                       Архівувати
                     </Button>
                   </div>
-                </td>
-              </tr>
+                </Td>
+              </Tr>
             ))}
-          </tbody>
-        </table>
+          </Tbody>
+        </Table>
       )}
 
       <ConfirmDialog
