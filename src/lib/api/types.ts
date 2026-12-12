@@ -108,6 +108,7 @@ export interface OrderItemView {
 export interface OrderView {
   id: string;
   status: OrderStatus;
+  cancellable: boolean;
   subtotalMinor: number;
   discountMinor: number;
   deliveryMethod: DeliveryMethodCode;
@@ -116,6 +117,12 @@ export interface OrderView {
   shippingAddress: { city: string; street: string; postalCode: string };
   items: OrderItemView[];
   createdAt: string;
+}
+
+export interface OrderCancellationView {
+  orderId: string;
+  status: 'CANCELLED';
+  refundedMinor: number;
 }
 
 export type PaymentFormFieldValue = string | number | Array<string | number>;

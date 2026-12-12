@@ -599,6 +599,61 @@
       }
     },
     "/api/v1/admin/products": {
+      "get": {
+        "operationId": "AdminProductsController_list_v1",
+        "parameters": [
+          {
+            "name": "categoryId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "name": "sortBy",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "name",
+                "price"
+              ]
+            }
+          },
+          {
+            "name": "sortOrder",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "AdminProducts"
+        ]
+      },
       "post": {
         "operationId": "AdminProductsController_create_v1",
         "parameters": [],
@@ -630,6 +685,34 @@
       }
     },
     "/api/v1/admin/products/{id}": {
+      "get": {
+        "operationId": "AdminProductsController_get_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductDetailView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "AdminProducts"
+        ]
+      },
       "patch": {
         "operationId": "AdminProductsController_update_v1",
         "parameters": [
@@ -1156,36 +1239,6 @@
         ]
       }
     },
-    "/api/v1/orders/{id}/cancellation": {
-      "post": {
-        "operationId": "OrdersController_cancel_v1",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OrderView"
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "Orders"
-        ]
-      }
-    },
     "/api/v1/checkout/quote": {
       "post": {
         "operationId": "CheckoutController_quote_v1",
@@ -1393,6 +1446,36 @@
         },
         "tags": [
           "PaymentWebhook"
+        ]
+      }
+    },
+    "/api/v1/orders/{orderId}/cancellation": {
+      "post": {
+        "operationId": "OrderCancellationController_cancel_v1",
+        "parameters": [
+          {
+            "name": "orderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderCancellationView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "OrderCancellation"
         ]
       }
     },
@@ -2435,6 +2518,9 @@
             ],
             "type": "string"
           },
+          "cancellable": {
+            "type": "boolean"
+          },
           "subtotalMinor": {
             "type": "number"
           },
@@ -2475,6 +2561,7 @@
         "required": [
           "id",
           "status",
+          "cancellable",
           "subtotalMinor",
           "discountMinor",
           "deliveryMethod",
@@ -2660,7 +2747,8 @@
             "enum": [
               "SUCCEEDED",
               "FAILED",
-              "PENDING"
+              "PENDING",
+              "REFUNDED"
             ]
           }
         },
@@ -2686,7 +2774,8 @@
             "enum": [
               "SUCCEEDED",
               "FAILED",
-              "PENDING"
+              "PENDING",
+              "REFUNDED"
             ]
           },
           "attempts": {
@@ -2702,6 +2791,28 @@
           "amountMinor",
           "status",
           "attempts"
+        ]
+      },
+      "OrderCancellationView": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "CANCELLED"
+            ]
+          },
+          "refundedMinor": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "orderId",
+          "status",
+          "refundedMinor"
         ]
       },
       "RevenueReportView": {

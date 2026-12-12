@@ -13,6 +13,10 @@ import { useToast } from '@/components/ui/toast';
 import { api, ApiError } from '@/lib/api/client';
 import { useSession } from '@/features/auth/session';
 import { useCart, type CartLine } from '@/features/cart/cart-store';
+import {
+  isRedirectingToProvider,
+  useOrderPayment,
+} from '@/features/payments/use-order-payment';
 import type {
   DeliveryMethod,
   DeliveryMethodCode,
@@ -24,27 +28,6 @@ import { mediaUrl } from '@/lib/utils/media';
 import { deliveryMethodLabel, orderStatusLabel } from '@/lib/utils/labels';
 
 type AuthMode = 'login' | 'register';
-
-function submitWayForPay(payment: PaymentInitiatedView): void {
-  if (!payment.formFields) {
-    return;
-  }
-  const form = document.createElement('form');
-  form.method = 'POST';
-  form.action = payment.redirectUrl;
-  for (const [key, raw] of Object.entries(payment.formFields)) {
-    const values = Array.isArray(raw) ? raw : [raw];
-    for (const value of values) {
-      const input = document.createElement('input');
-      input.type = 'hidden';
-      input.name = key;
-      input.value = String(value);
-      form.appendChild(input);
-    }
-  }
-  document.body.appendChild(form);
-  form.submit();
-}
 
 function CheckoutSummary({
   lines,
@@ -115,6 +98,7 @@ export function CheckoutView() {
   const { user, loading, refresh } = useSession();
   const { lines, subtotalMinor, ready, clear } = useCart();
   const toast = useToast();
+  const { pay: payOrder, payingOrderId } = useOrderPayment();
 
   const [methods, setMethods] = useState<DeliveryMethod[]>([]);
   const [deliveryMethod, setDeliveryMethod] =
@@ -201,18 +185,9 @@ export function CheckoutView() {
     if (!order) {
       return;
     }
-    try {
-      const initiated = await api.post<PaymentInitiatedView>(
-        `/orders/${order.id}/payments`,
-      );
+    const initiated = await payOrder(order.id);
+    if (initiated) {
       setPayment(initiated);
-      if (initiated.method === 'POST' && initiated.formFields) {
-        submitWayForPay(initiated);
-      } else {
-        toast.success('Платіж ініційовано');
-      }
-    } catch (cause) {
-      toast.reportError(cause, 'Не вдалося здійснити оплату');
     }
   }
 
@@ -245,7 +220,7 @@ export function CheckoutView() {
         </p>
         {payment ? (
           <div className="rounded-xl border border-border bg-surface p-4">
-            {payment.method === 'POST' ? (
+            {isRedirectingToProvider(payment) ? (
               <p>Перенаправлення до платіжного сервісу…</p>
             ) : (
               <>
@@ -260,9 +235,14 @@ export function CheckoutView() {
             )}
           </div>
         ) : (
-          <Button variant="primary" onClick={() => void pay()} className="w-fit">
+          <Button
+            variant="primary"
+            onClick={() => void pay()}
+            disabled={payingOrderId !== null}
+            className="w-fit"
+          >
             <CreditCard className="size-4" aria-hidden />
-            Сплатити
+            {payingOrderId ? 'Перехід до оплати…' : 'Сплатити'}
           </Button>
         )}
       </section>

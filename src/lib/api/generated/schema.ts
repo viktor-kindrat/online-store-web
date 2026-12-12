@@ -283,7 +283,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: operations["AdminProductsController_list_v1"];
         put?: never;
         post: operations["AdminProductsController_create_v1"];
         delete?: never;
@@ -299,7 +299,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: operations["AdminProductsController_get_v1"];
         put?: never;
         post?: never;
         delete: operations["AdminProductsController_archive_v1"];
@@ -516,22 +516,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/orders/{id}/cancellation": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["OrdersController_cancel_v1"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/checkout/quote": {
         parameters: {
             query?: never;
@@ -622,6 +606,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["PaymentWebhookController_receive_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{orderId}/cancellation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["OrderCancellationController_cancel_v1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -929,6 +929,7 @@ export interface components {
             id: string;
             /** @enum {string} */
             status: "PENDING_PAYMENT" | "PAID" | "PROCESSING" | "SHIPPED" | "DELIVERED" | "CANCELLED";
+            cancellable: boolean;
             subtotalMinor: number;
             discountMinor: number;
             /** @enum {string} */
@@ -985,15 +986,21 @@ export interface components {
         PaymentAttemptView: {
             providerReference: string;
             /** @enum {string} */
-            status: "SUCCEEDED" | "FAILED" | "PENDING";
+            status: "SUCCEEDED" | "FAILED" | "PENDING" | "REFUNDED";
         };
         PaymentView: {
             id: string;
             orderId: string;
             amountMinor: number;
             /** @enum {string} */
-            status: "SUCCEEDED" | "FAILED" | "PENDING";
+            status: "SUCCEEDED" | "FAILED" | "PENDING" | "REFUNDED";
             attempts: components["schemas"]["PaymentAttemptView"][];
+        };
+        OrderCancellationView: {
+            orderId: string;
+            /** @enum {string} */
+            status: "CANCELLED";
+            refundedMinor: number;
         };
         RevenueReportView: {
             from: string;
@@ -1484,6 +1491,28 @@ export interface operations {
             };
         };
     };
+    AdminProductsController_list_v1: {
+        parameters: {
+            query?: {
+                categoryId?: string;
+                search?: string;
+                sortBy?: "name" | "price";
+                sortOrder?: "asc" | "desc";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     AdminProductsController_create_v1: {
         parameters: {
             query?: never;
@@ -1503,6 +1532,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProductView"];
+                };
+            };
+        };
+    };
+    AdminProductsController_get_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductDetailView"];
                 };
             };
         };
@@ -1897,27 +1947,6 @@ export interface operations {
             };
         };
     };
-    OrdersController_cancel_v1: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OrderView"];
-                };
-            };
-        };
-    };
     CheckoutController_quote_v1: {
         parameters: {
             query?: never;
@@ -2063,6 +2092,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": Record<string, never>;
+                };
+            };
+        };
+    };
+    OrderCancellationController_cancel_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderCancellationView"];
                 };
             };
         };
