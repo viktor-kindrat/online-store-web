@@ -4,8 +4,18 @@ import { useCallback, useState } from 'react';
 import type { UserView } from '@/lib/api/types';
 import { emailVerificationApi } from './email-verification-api';
 import { pendingVerificationStore } from './pending-verification-store';
-import { throttledUntil, verificationErrorMessage } from './verification-errors';
+import { registrationPasswordMemory } from './registration-password-memory';
+import {
+  isRegistrationPasswordChanged,
+  throttledUntil,
+  verificationErrorMessage,
+} from './verification-errors';
 import { useResendCountdown } from './use-resend-countdown';
+
+export type ConfirmOutcome =
+  | { status: 'verified'; user: UserView }
+  | { status: 'rejected' }
+  | { status: 'registration-changed'; message: string };
 
 export interface EmailVerificationState {
   secondsUntilResend: number;
@@ -14,7 +24,7 @@ export interface EmailVerificationState {
   confirming: boolean;
   error: string | null;
   sendCode: () => Promise<void>;
-  confirm: (code: string) => Promise<UserView | null>;
+  confirm: (code: string) => Promise<ConfirmOutcome>;
 }
 
 export function useEmailVerification(email: string): EmailVerificationState {
@@ -47,16 +57,27 @@ export function useEmailVerification(email: string): EmailVerificationState {
   }, [email]);
 
   const confirm = useCallback(
-    async (code: string): Promise<UserView | null> => {
+    async (code: string): Promise<ConfirmOutcome> => {
       setConfirming(true);
       setError(null);
       try {
-        const user = await emailVerificationApi.confirm(email, code);
+        const user = await emailVerificationApi.confirm(
+          email,
+          code,
+          registrationPasswordMemory.recall(email),
+        );
         pendingVerificationStore.forget(email);
-        return user;
+        registrationPasswordMemory.forget(email);
+        return { status: 'verified', user };
       } catch (cause) {
-        setError(verificationErrorMessage(cause));
-        return null;
+        const message = verificationErrorMessage(cause);
+        setError(message);
+        if (isRegistrationPasswordChanged(cause)) {
+          pendingVerificationStore.forget(email);
+          registrationPasswordMemory.forget(email);
+          return { status: 'registration-changed', message };
+        }
+        return { status: 'rejected' };
       } finally {
         setConfirming(false);
       }

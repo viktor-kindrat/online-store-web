@@ -18,10 +18,11 @@ import {
 } from '@/features/auth/credentials-schema';
 import { registrationErrorMessage } from '@/features/auth/email-verification/verification-errors';
 import { pendingVerificationStore } from '@/features/auth/email-verification/pending-verification-store';
+import { registrationPasswordMemory } from '@/features/auth/email-verification/registration-password-memory';
 import { VerificationCodeForm } from '@/features/auth/email-verification/verification-code-form';
 import { useSession } from '@/features/auth/session';
 import { api } from '@/lib/api/client';
-import type { PendingEmailVerificationView } from '@/lib/api/types';
+import type { PendingEmailVerificationView, UserView } from '@/lib/api/types';
 import { MAX_EMAIL_LENGTH } from '@/lib/validation/fields';
 
 type AuthMode = 'login' | 'register';
@@ -50,10 +51,15 @@ export function CheckoutAccountStep(): ReactNode {
   });
 
   async function signIn(credentials: Credentials): Promise<void> {
-    const ok = await toast.run(() => api.post('/auth/login', credentials), {
-      success: 'Вітаємо знову!',
-      error: 'Не вдалося увійти',
-    });
+    const ok = await toast.run(
+      async () => {
+        const user = await api.post<UserView>('/auth/login', credentials);
+        if (!user.emailVerified) {
+          registrationPasswordMemory.remember(user.email, credentials.password);
+        }
+      },
+      { success: 'Вітаємо знову!', error: 'Не вдалося увійти' },
+    );
     if (ok) {
       await refresh();
     }
@@ -66,6 +72,7 @@ export function CheckoutAccountStep(): ReactNode {
         credentials,
       );
       pendingVerificationStore.remember(pending);
+      registrationPasswordMemory.remember(pending.email, credentials.password);
       setPendingEmail(pending.email);
       toast.success('Акаунт створено — перевірте пошту');
     } catch (cause) {
@@ -75,6 +82,12 @@ export function CheckoutAccountStep(): ReactNode {
 
   async function submit(credentials: Credentials): Promise<void> {
     await (mode === 'login' ? signIn(credentials) : signUp(credentials));
+  }
+
+  function restartRegistration(message: string): void {
+    toast.error(message);
+    setPendingEmail(null);
+    setMode('register');
   }
 
   async function verified(): Promise<void> {
@@ -93,6 +106,7 @@ export function CheckoutAccountStep(): ReactNode {
           email={pendingEmail}
           submitLabel="Підтвердити та продовжити"
           onVerified={verified}
+          onRegistrationChanged={restartRegistration}
         />
       </div>
     );

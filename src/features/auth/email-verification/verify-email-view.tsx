@@ -65,6 +65,11 @@ export function VerifyEmailView(): ReactNode {
     router.refresh();
   }
 
+  function restartRegistration(message: string): void {
+    toast.error(message);
+    router.push(next === '/' ? '/register' : `/register?next=${encodeURIComponent(next)}`);
+  }
+
   if (loading) {
     return (
       <section className={CARD}>
@@ -99,7 +104,12 @@ export function VerifyEmailView(): ReactNode {
       </div>
       {targetEmail ? (
         <>
-          <VerificationCodeForm key={targetEmail} email={targetEmail} onVerified={verified} />
+          <VerificationCodeForm
+            key={targetEmail}
+            email={targetEmail}
+            onVerified={verified}
+            onRegistrationChanged={restartRegistration}
+          />
           {user ? null : (
             <button
               type="button"

@@ -2,10 +2,11 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { MailCheck } from 'lucide-react';
-import { useEffect, useRef, type ReactNode } from 'react';
+import Link from 'next/link';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
-import { Button } from '@/components/ui/button';
+import { Button, buttonClasses } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import type { UserView } from '@/lib/api/types';
 import { VERIFICATION_CODE_LENGTH } from './email-verification-api';
@@ -17,6 +18,22 @@ interface VerificationCodeFormProps {
   sendOnMount?: boolean;
   submitLabel?: string;
   onVerified: (user: UserView) => void | Promise<void>;
+  onRegistrationChanged?: (message: string) => void;
+}
+
+const REGISTER_PATH = '/register';
+
+function RegistrationRestart({ message }: { message: string }): ReactNode {
+  return (
+    <div className="flex flex-col gap-4">
+      <p role="alert" className="text-sm text-danger-text">
+        {message}
+      </p>
+      <Link href={REGISTER_PATH} className={buttonClasses({ variant: 'primary', size: 'lg' })}>
+        Зареєструватися ще раз
+      </Link>
+    </div>
+  );
 }
 
 const NON_DIGITS = /\D/g;
@@ -39,7 +56,9 @@ export function VerificationCodeForm({
   sendOnMount = false,
   submitLabel = 'Підтвердити',
   onVerified,
+  onRegistrationChanged,
 }: VerificationCodeFormProps): ReactNode {
+  const [restartMessage, setRestartMessage] = useState<string | null>(null);
   const verification = useEmailVerification(email);
   const { control, handleSubmit, resetField, formState } = useForm({
     resolver: zodResolver(verificationCodeSchema),
@@ -57,12 +76,23 @@ export function VerificationCodeForm({
   }, [sendOnMount, codeSent, sendCode]);
 
   async function submit(values: VerificationCodeValues): Promise<void> {
-    const user = await verification.confirm(values.code);
-    if (user) {
-      await onVerified(user);
-    } else {
-      resetField('code');
+    const outcome = await verification.confirm(values.code);
+    if (outcome.status === 'verified') {
+      await onVerified(outcome.user);
+      return;
     }
+    resetField('code');
+    if (outcome.status === 'registration-changed') {
+      if (onRegistrationChanged) {
+        onRegistrationChanged(outcome.message);
+      } else {
+        setRestartMessage(outcome.message);
+      }
+    }
+  }
+
+  if (restartMessage) {
+    return <RegistrationRestart message={restartMessage} />;
   }
 
   const codeComplete = code.length === VERIFICATION_CODE_LENGTH;

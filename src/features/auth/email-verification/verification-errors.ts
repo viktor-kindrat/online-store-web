@@ -1,6 +1,7 @@
 import { ApiError } from '@/lib/api/client';
 
 const THROTTLED_CODE = 'VERIFICATION_CODE_THROTTLED';
+const REGISTRATION_PASSWORD_CHANGED = 'REGISTRATION_PASSWORD_CHANGED';
 
 const MESSAGES: Record<string, string> = {
   INVALID_VERIFICATION_CODE: 'Невірний код. Перевірте лист і спробуйте ще раз.',
@@ -11,12 +12,16 @@ const MESSAGES: Record<string, string> = {
   USER_NOT_FOUND: 'Акаунт з такою поштою не знайдено.',
   TOO_MANY_REQUESTS: 'Забагато запитів. Зачекайте хвилину й спробуйте знову.',
   EMAIL_DELIVERY_FAILED: 'Не вдалося надіслати лист. Спробуйте ще раз трохи згодом.',
+  REGISTRATION_PASSWORD_CHANGED:
+    'Цю реєстрацію повторно подали з іншим паролем. Зареєструйтеся ще раз.',
 };
 
 const REGISTRATION_MESSAGES: Record<string, string> = {
   EMAIL_DELIVERY_FAILED:
-    'Не вдалося надіслати лист з кодом. Спробуйте зареєструватися ще раз з тим самим паролем трохи згодом.',
+    'Не вдалося надіслати лист з кодом. Спробуйте зареєструватися ще раз трохи згодом.',
   EMAIL_ALREADY_REGISTERED: 'Акаунт з цією поштою вже існує — увійдіть у нього.',
+  VERIFICATION_CODE_THROTTLED:
+    'Код на цю пошту вже надіслано. Зареєструватися повторно можна трохи згодом.',
   TOO_MANY_REQUESTS: 'Забагато запитів. Зачекайте хвилину й спробуйте знову.',
 };
 
@@ -40,6 +45,10 @@ export function throttledUntil(cause: unknown): string | null {
   }
   const availableAt = cause.details.resendAvailableAt;
   return typeof availableAt === 'string' ? availableAt : null;
+}
+
+export function isRegistrationPasswordChanged(cause: unknown): boolean {
+  return cause instanceof ApiError && cause.code === REGISTRATION_PASSWORD_CHANGED;
 }
 
 export function isAlreadyVerified(cause: unknown): boolean {

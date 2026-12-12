@@ -7,8 +7,12 @@ export const VERIFICATION_CODE_LENGTH = 6;
 export const emailVerificationApi = {
   requestCode: (email: string): Promise<PendingEmailVerificationView> =>
     api.post<PendingEmailVerificationView>('/auth/email-verification/code', { email }),
-  confirm: (email: string, code: string): Promise<UserView> =>
-    api.post<UserView>('/auth/email-verification/confirm', { email, code }),
+  confirm: (email: string, code: string, password?: string): Promise<UserView> =>
+    api.post<UserView>('/auth/email-verification/confirm', {
+      email,
+      code,
+      ...(password === undefined ? {} : { password }),
+    }),
 };
 
 export function verifyEmailHref(email: string, next = '/'): string {

@@ -11,6 +11,7 @@ import { useToast } from '@/components/ui/toast';
 import { registrationErrorMessage } from '@/features/auth/email-verification/verification-errors';
 import { api } from '@/lib/api/client';
 import { pendingVerificationStore } from '@/features/auth/email-verification/pending-verification-store';
+import { registrationPasswordMemory } from '@/features/auth/email-verification/registration-password-memory';
 import { verifyEmailHref } from '@/features/auth/email-verification/email-verification-api';
 import { safeNextPath } from '@/features/auth/safe-next-path';
 import { useSession } from '@/features/auth/session';
@@ -49,10 +50,15 @@ export function AuthForm({ mode }: AuthFormProps) {
   });
 
   async function signIn(values: Credentials): Promise<void> {
-    const ok = await toast.run(() => api.post<UserView>('/auth/login', values), {
-      success: 'Вітаємо знову!',
-      error: 'Не вдалося увійти',
-    });
+    const ok = await toast.run(
+      async () => {
+        const user = await api.post<UserView>('/auth/login', values);
+        if (!user.emailVerified) {
+          registrationPasswordMemory.remember(user.email, values.password);
+        }
+      },
+      { success: 'Вітаємо знову!', error: 'Не вдалося увійти' },
+    );
     if (ok) {
       reset();
       await refresh();
@@ -65,6 +71,7 @@ export function AuthForm({ mode }: AuthFormProps) {
     try {
       const pending = await api.post<PendingEmailVerificationView>('/auth/register', values);
       pendingVerificationStore.remember(pending);
+      registrationPasswordMemory.remember(pending.email, values.password);
       reset();
       toast.success('Акаунт створено — перевірте пошту');
       router.push(verifyEmailHref(pending.email, next));
