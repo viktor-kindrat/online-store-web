@@ -5,7 +5,7 @@ interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
 }
 
 const BASE =
-  'h-10 rounded-control border border-border bg-surface text-sm text-foreground shadow-sm transition-colors placeholder:text-muted hover:border-border-strong focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/25 disabled:cursor-not-allowed disabled:bg-surface-muted disabled:opacity-60';
+  'h-10 rounded-control border border-border bg-surface text-sm text-foreground shadow-sm transition-colors placeholder:text-muted hover:border-border-strong focus:border-foreground/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-foreground/10 disabled:cursor-not-allowed disabled:bg-surface-muted disabled:opacity-60';
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   { className = '', leadingIcon, ...props },

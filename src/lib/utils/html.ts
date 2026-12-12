@@ -1,6 +1,7 @@
 export function toPlainText(html: string): string {
   return html
-    .replace(/<[^>]*>/g, ' ')
+    .replace(/<(br|\/?(p|div|li|ul|ol|h[1-6]|blockquote|tr|td|th))\b[^>]*>/gi, ' ')
+    .replace(/<[^>]*>/g, '')
     .replace(/&nbsp;/g, ' ')
     .replace(/&amp;/g, '&')
     .replace(/&lt;/g, '<')
