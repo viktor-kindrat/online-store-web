@@ -5,14 +5,41 @@ import { useToast } from '@/components/ui/toast';
 import { api } from '@/lib/api/client';
 import type { PaymentInitiatedView } from '@/lib/api/types';
 
-function submitPaymentForm(payment: PaymentInitiatedView): void {
-  if (!payment.formFields) {
-    return;
+const TRUSTED_PAYMENT_ORIGINS: ReadonlySet<string> = new Set([
+  'https://secure.wayforpay.com',
+]);
+
+const UNTRUSTED_PAYMENT_MESSAGE =
+  'Платіжний сервіс повернув невідому адресу оплати. Спробуйте ще раз або зверніться до підтримки.';
+
+function isSameOriginPath(redirectUrl: string, url: URL): boolean {
+  return (
+    redirectUrl.startsWith('/') &&
+    !redirectUrl.startsWith('//') &&
+    url.origin === window.location.origin
+  );
+}
+
+function trustedPaymentAction(redirectUrl: string): string | null {
+  try {
+    const url = new URL(redirectUrl, window.location.origin);
+    if (isSameOriginPath(redirectUrl, url) || TRUSTED_PAYMENT_ORIGINS.has(url.origin)) {
+      return url.href;
+    }
+    return null;
+  } catch {
+    return null;
   }
+}
+
+function submitPaymentForm(
+  action: string,
+  fields: NonNullable<PaymentInitiatedView['formFields']>,
+): void {
   const form = document.createElement('form');
   form.method = 'POST';
-  form.action = payment.redirectUrl;
-  for (const [key, raw] of Object.entries(payment.formFields)) {
+  form.action = action;
+  for (const [key, raw] of Object.entries(fields)) {
     const values = Array.isArray(raw) ? raw : [raw];
     for (const value of values) {
       const input = document.createElement('input');
@@ -41,8 +68,14 @@ export function useOrderPayment() {
         const initiated = await api.post<PaymentInitiatedView>(
           `/orders/${orderId}/payments`,
         );
-        if (isRedirectingToProvider(initiated)) {
-          submitPaymentForm(initiated);
+        if (isRedirectingToProvider(initiated) && initiated.formFields) {
+          const action = trustedPaymentAction(initiated.redirectUrl);
+          if (!action) {
+            toast.error(UNTRUSTED_PAYMENT_MESSAGE);
+            setPayingOrderId(null);
+            return null;
+          }
+          submitPaymentForm(action, initiated.formFields);
           return initiated;
         }
         toast.success('Платіж ініційовано');
