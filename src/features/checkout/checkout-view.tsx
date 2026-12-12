@@ -5,14 +5,15 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { PasswordInput } from '@/components/ui/password-input';
-import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/toast';
 import { api, ApiError } from '@/lib/api/client';
+import { useEmailVerificationPrompt } from '@/features/auth/email-verification/email-verification-provider';
+import { UnverifiedEmailNotice } from '@/features/auth/email-verification/unverified-email-notice';
 import { useSession } from '@/features/auth/session';
 import { useCart, type CartLine } from '@/features/cart/cart-store';
+import { CheckoutAccountStep } from '@/features/checkout/checkout-account-step';
 import { OrderLimitNotice } from '@/features/cart/order-limit-notice';
 import {
   exceedsSubtotalLimit,
@@ -32,8 +33,6 @@ import type {
 import { formatMinor } from '@/lib/utils/money';
 import { mediaUrl } from '@/lib/utils/media';
 import { deliveryMethodLabel, orderStatusLabel } from '@/lib/utils/labels';
-
-type AuthMode = 'login' | 'register';
 
 const LIMIT_ERROR_MESSAGES: Record<string, string> = {
   ORDER_TOTAL_LIMIT_EXCEEDED:
@@ -130,6 +129,8 @@ function CheckoutSummary({
   );
 }
 
+const EMAIL_NOT_VERIFIED = 'EMAIL_NOT_VERIFIED';
+
 const CHECKOUT_GRID =
   'grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start';
 
@@ -138,6 +139,7 @@ export function CheckoutView() {
   const { lines, subtotalMinor, ready, clear } = useCart();
   const toast = useToast();
   const { pay: payOrder, payingOrderId } = useOrderPayment();
+  const { openVerification } = useEmailVerificationPrompt();
   const limits = useOrderLimits();
   const overLimit = exceedsSubtotalLimit(subtotalMinor, limits);
 
@@ -150,11 +152,6 @@ export function CheckoutView() {
   const [order, setOrder] = useState<OrderView | null>(null);
   const [payment, setPayment] = useState<PaymentInitiatedView | null>(null);
   const [placing, setPlacing] = useState(false);
-
-  const [authMode, setAuthMode] = useState<AuthMode>('register');
-  const [authEmail, setAuthEmail] = useState('');
-  const [authPassword, setAuthPassword] = useState('');
-  const [authSubmitting, setAuthSubmitting] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -175,25 +172,6 @@ export function CheckoutView() {
     };
   }, [toast]);
 
-  async function authenticate(): Promise<void> {
-    setAuthSubmitting(true);
-    const ok = await toast.run(
-      () =>
-        api.post(`/auth/${authMode}`, {
-          email: authEmail,
-          password: authPassword,
-        }),
-      {
-        success: authMode === 'login' ? 'Вітаємо знову!' : 'Акаунт створено',
-        error: 'Не вдалося автентифікуватися',
-      },
-    );
-    if (ok) {
-      await refresh();
-    }
-    setAuthSubmitting(false);
-  }
-
   async function placeOrder(): Promise<void> {
     setPlacing(true);
     try {
@@ -209,6 +187,11 @@ export function CheckoutView() {
       if (cause instanceof ApiError && cause.status === 401) {
         await refresh();
         toast.error('Сесія завершилася — увійдіть знову.');
+        return;
+      }
+      if (cause instanceof ApiError && cause.code === EMAIL_NOT_VERIFIED) {
+        await refresh();
+        openVerification();
         return;
       }
       const limitMessage =
@@ -307,59 +290,7 @@ export function CheckoutView() {
   if (!user) {
     return (
       <div className={CHECKOUT_GRID}>
-        <form
-          noValidate
-          onSubmit={(event) => {
-            event.preventDefault();
-            void authenticate();
-          }}
-          className="flex max-w-md flex-col gap-4"
-        >
-          <div className="flex flex-col gap-1">
-            <h2 className="text-lg font-semibold">Крок 1 з 2 · Акаунт</h2>
-            <p className="text-sm text-muted">
-              Створіть акаунт або увійдіть, щоб завершити замовлення. Кошик збережеться.
-            </p>
-          </div>
-          <SegmentedControl
-            ariaLabel="Створити акаунт або увійти"
-            value={authMode}
-            onChange={setAuthMode}
-            options={[
-              { value: 'register', label: 'Створити акаунт' },
-              { value: 'login', label: 'Увійти' },
-            ]}
-          />
-          <label className="flex flex-col gap-1 text-sm">
-            Email
-            <Input
-              type="email"
-              autoComplete="email"
-              value={authEmail}
-              maxLength={254}
-              onChange={(event) => setAuthEmail(event.target.value)}
-            />
-          </label>
-          <label className="flex flex-col gap-1 text-sm">
-            Пароль
-            <PasswordInput
-              autoComplete={
-                authMode === 'login' ? 'current-password' : 'new-password'
-              }
-              value={authPassword}
-              maxLength={100}
-              onChange={(event) => setAuthPassword(event.target.value)}
-            />
-            {authMode === 'register' ? (
-              <span className="text-muted">Щонайменше 8 символів</span>
-            ) : null}
-          </label>
-          <Button variant="primary" size="lg" type="submit" disabled={authSubmitting}>
-            {authMode === 'login'
-              ? 'Увійти та продовжити'
-              : 'Створити акаунт та продовжити'}
-          </Button>
-        </form>
+        <CheckoutAccountStep />
         <CheckoutSummary
           lines={lines}
           subtotalMinor={subtotalMinor}
@@ -382,6 +313,7 @@ export function CheckoutView() {
           <h2 className="text-lg font-semibold">Доставка</h2>
           <p className="text-sm text-muted">Ви увійшли як {user.email}</p>
         </div>
+        {user.emailVerified ? null : <UnverifiedEmailNotice email={user.email} />}
         <label className="flex flex-col gap-1 text-sm">
           Спосіб доставки
           <Select
@@ -435,7 +367,7 @@ export function CheckoutView() {
           variant="primary"
           size="lg"
           type="submit"
-          disabled={placing || overLimit}
+          disabled={placing || overLimit || !user.emailVerified}
         >
           <CheckCircle2 className="size-4" aria-hidden />
           {placing ? 'Оформлення…' : 'Підтвердити замовлення'}

@@ -10,8 +10,11 @@ import { Input } from '@/components/ui/input';
 import { PasswordInput } from '@/components/ui/password-input';
 import { useToast } from '@/components/ui/toast';
 import { api } from '@/lib/api/client';
+import { pendingVerificationStore } from '@/features/auth/email-verification/pending-verification-store';
+import { verifyEmailHref } from '@/features/auth/email-verification/email-verification-api';
+import { safeNextPath } from '@/features/auth/safe-next-path';
 import { useSession } from '@/features/auth/session';
-import type { UserView } from '@/lib/api/types';
+import type { PendingEmailVerificationView, UserView } from '@/lib/api/types';
 
 const credentialsSchema = z.object({
   email: z
@@ -25,13 +28,6 @@ const credentialsSchema = z.object({
 });
 
 type Credentials = z.infer<typeof credentialsSchema>;
-
-function safeNextPath(value: string | null): string {
-  if (!value || !value.startsWith('/') || value.startsWith('//')) {
-    return '/';
-  }
-  return value;
-}
 
 interface AuthFormProps {
   mode: 'login' | 'register';
@@ -53,16 +49,31 @@ export function AuthForm({ mode }: AuthFormProps) {
     formState: { errors, isSubmitting },
   } = useForm<Credentials>({ resolver: zodResolver(credentialsSchema) });
 
-  async function onSubmit(values: Credentials): Promise<void> {
-    const ok = await toast.run(() => api.post<UserView>(`/auth/${mode}`, values), {
-      success: isLogin ? 'Вітаємо знову!' : 'Акаунт створено',
-      error: isLogin ? 'Не вдалося увійти' : 'Не вдалося створити акаунт',
+  async function signIn(values: Credentials): Promise<void> {
+    const ok = await toast.run(() => api.post<UserView>('/auth/login', values), {
+      success: 'Вітаємо знову!',
+      error: 'Не вдалося увійти',
     });
     if (ok) {
       await refresh();
       router.push(next);
       router.refresh();
     }
+  }
+
+  async function signUp(values: Credentials): Promise<void> {
+    try {
+      const pending = await api.post<PendingEmailVerificationView>('/auth/register', values);
+      pendingVerificationStore.remember(pending);
+      toast.success('Акаунт створено — перевірте пошту');
+      router.push(verifyEmailHref(pending.email, next));
+    } catch (cause) {
+      toast.reportError(cause, 'Не вдалося створити акаунт');
+    }
+  }
+
+  async function onSubmit(values: Credentials): Promise<void> {
+    await (isLogin ? signIn(values) : signUp(values));
   }
 
   return (

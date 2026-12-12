@@ -14,6 +14,13 @@ export interface UserView {
   id: string;
   email: string;
   role: 'CUSTOMER' | 'ADMIN';
+  emailVerified: boolean;
+}
+
+export interface PendingEmailVerificationView {
+  email: string;
+  codeExpiresAt: string;
+  resendAvailableAt: string;
 }
 
 export interface Category {

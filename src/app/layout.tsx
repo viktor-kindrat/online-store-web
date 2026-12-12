@@ -4,6 +4,7 @@ import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { ToastProvider } from "@/components/ui/toast";
+import { EmailVerificationProvider } from "@/features/auth/email-verification/email-verification-provider";
 import { SessionProvider } from "@/features/auth/session";
 import "./globals.css";
 
@@ -62,21 +63,23 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <ThemeProvider>
           <ToastProvider>
             <SessionProvider>
-              <a
-                href="#main"
-                className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-control focus:bg-foreground focus:px-4 focus:py-2 focus:text-sm focus:text-background"
-              >
-                Перейти до вмісту
-              </a>
-              <SiteHeader />
-              <main
-                id="main"
-                tabIndex={-1}
-                className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 focus:outline-none"
-              >
-                {children}
-              </main>
-              <SiteFooter />
+              <EmailVerificationProvider>
+                <a
+                  href="#main"
+                  className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-control focus:bg-foreground focus:px-4 focus:py-2 focus:text-sm focus:text-background"
+                >
+                  Перейти до вмісту
+                </a>
+                <SiteHeader />
+                <main
+                  id="main"
+                  tabIndex={-1}
+                  className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 focus:outline-none"
+                >
+                  {children}
+                </main>
+                <SiteFooter />
+              </EmailVerificationProvider>
             </SessionProvider>
           </ToastProvider>
         </ThemeProvider>

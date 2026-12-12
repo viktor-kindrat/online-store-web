@@ -132,6 +132,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/email-verification/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["EmailVerificationController_sendCode_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/email-verification/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["EmailVerificationController_confirm_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/customers/me": {
         parameters: {
             query?: never;
@@ -767,16 +799,31 @@ export interface components {
             email: string;
             password: string;
         };
-        UserView: {
-            id: string;
+        PendingEmailVerificationView: {
             email: string;
-            /** @enum {string} */
-            role: "CUSTOMER" | "ADMIN";
+            codeExpiresAt: string;
+            resendAvailableAt: string;
         };
         LoginRequestDto: {
             /** Format: email */
             email: string;
             password: string;
+        };
+        UserView: {
+            id: string;
+            email: string;
+            /** @enum {string} */
+            role: "CUSTOMER" | "ADMIN";
+            emailVerified: boolean;
+        };
+        RequestVerificationCodeRequestDto: {
+            /** Format: email */
+            email: string;
+        };
+        ConfirmEmailVerificationRequestDto: {
+            /** Format: email */
+            email: string;
+            code: string;
         };
         CustomerProfileView: {
             id: string;
@@ -1208,7 +1255,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UserView"];
+                    "application/json": components["schemas"]["PendingEmailVerificationView"];
                 };
             };
         };
@@ -1303,6 +1350,52 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    EmailVerificationController_sendCode_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestVerificationCodeRequestDto"];
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PendingEmailVerificationView"];
+                };
+            };
+        };
+    };
+    EmailVerificationController_confirm_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmEmailVerificationRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserView"];
+                };
             };
         };
     };

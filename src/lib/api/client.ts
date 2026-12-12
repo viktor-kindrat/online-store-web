@@ -8,13 +8,18 @@ const NO_REFRESH_PATHS = new Set([
   '/auth/login',
   '/auth/register',
   '/auth/logout',
+  '/auth/email-verification/code',
+  '/auth/email-verification/confirm',
 ]);
+
+export type ProblemDetails = Readonly<Record<string, unknown>>;
 
 export class ApiError extends Error {
   constructor(
     public readonly status: number,
     public readonly code: string,
     message: string,
+    public readonly details: ProblemDetails = {},
   ) {
     super(message);
     this.name = 'ApiError';
@@ -102,11 +107,12 @@ async function request<TResponse>(
   }
   const data: unknown = await response.json().catch(() => null);
   if (!response.ok) {
-    const problem = (data ?? {}) as { code?: string; title?: string };
+    const problem = (data ?? {}) as ProblemDetails & { code?: string; title?: string };
     throw new ApiError(
       response.status,
       problem.code ?? 'ERROR',
       problem.title ?? response.statusText,
+      problem,
     );
   }
   return data as TResponse;

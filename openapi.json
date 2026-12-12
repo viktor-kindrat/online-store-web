@@ -132,7 +132,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/UserView"
+                  "$ref": "#/components/schemas/PendingEmailVerificationView"
                 }
               }
             }
@@ -234,6 +234,68 @@
         },
         "tags": [
           "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/email-verification/code": {
+      "post": {
+        "operationId": "EmailVerificationController_sendCode_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestVerificationCodeRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PendingEmailVerificationView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "EmailVerification"
+        ]
+      }
+    },
+    "/api/v1/auth/email-verification/confirm": {
+      "post": {
+        "operationId": "EmailVerificationController_confirm_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmEmailVerificationRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "EmailVerification"
         ]
       }
     },
@@ -1770,27 +1832,23 @@
           "password"
         ]
       },
-      "UserView": {
+      "PendingEmailVerificationView": {
         "type": "object",
         "properties": {
-          "id": {
-            "type": "string"
-          },
           "email": {
             "type": "string"
           },
-          "role": {
-            "enum": [
-              "CUSTOMER",
-              "ADMIN"
-            ],
+          "codeExpiresAt": {
+            "type": "string"
+          },
+          "resendAvailableAt": {
             "type": "string"
           }
         },
         "required": [
-          "id",
           "email",
-          "role"
+          "codeExpiresAt",
+          "resendAvailableAt"
         ]
       },
       "LoginRequestDto": {
@@ -1809,6 +1867,63 @@
         "required": [
           "email",
           "password"
+        ]
+      },
+      "UserView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "CUSTOMER",
+              "ADMIN"
+            ],
+            "type": "string"
+          },
+          "emailVerified": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "role",
+          "emailVerified"
+        ]
+      },
+      "RequestVerificationCodeRequestDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 320,
+            "format": "email"
+          }
+        },
+        "required": [
+          "email"
+        ]
+      },
+      "ConfirmEmailVerificationRequestDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 320,
+            "format": "email"
+          },
+          "code": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "code"
         ]
       },
       "CustomerProfileView": {
