@@ -13,6 +13,7 @@ const ADMIN_LINKS = [
   { href: '/admin/orders', label: 'Замовлення' },
   { href: '/admin/customers', label: 'Покупці' },
   { href: '/admin/promotions', label: 'Промокоди' },
+  { href: '/admin/delivery', label: 'Доставка' },
   { href: '/admin/reports', label: 'Звіти' },
 ];
 

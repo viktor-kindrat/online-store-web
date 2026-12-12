@@ -25,6 +25,28 @@ export function wholeNumber(min: number, max: number) {
     .max(max, `Не більше ${numberFormat.format(max)}`);
 }
 
+const MINOR_PER_MAJOR = 100;
+const FRACTION_TOLERANCE = 1e-6;
+
+function hasAtMostTwoDecimals(value: number): boolean {
+  const minor = value * MINOR_PER_MAJOR;
+  return Math.abs(minor - Math.round(minor)) < FRACTION_TOLERANCE;
+}
+
+export function hryvniaToMinor(maxMinor: number) {
+  const maxMajor = maxMinor / MINOR_PER_MAJOR;
+  return z
+    .number({ error: 'Введіть суму' })
+    .min(0, 'Сума не може бути відʼємною')
+    .max(maxMajor, `Не більше ${numberFormat.format(maxMajor)} ₴`)
+    .refine(hasAtMostTwoDecimals, 'Не більше двох знаків після коми')
+    .transform((value) => Math.round(value * MINOR_PER_MAJOR));
+}
+
+export function minorToHryvnia(minor: number): number {
+  return minor / MINOR_PER_MAJOR;
+}
+
 export const emailField = z
   .string()
   .trim()
