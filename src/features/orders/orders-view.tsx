@@ -10,6 +10,7 @@ import { ApiError } from '@/lib/api/client';
 import { useApiResource } from '@/lib/hooks/use-api-resource';
 import { useClampedPage, useListParams } from '@/lib/hooks/use-list-params';
 import { errorMessage } from '@/lib/utils/errors';
+import { useSession } from '@/features/auth/session';
 import { useOrderCancellation } from '@/features/orders/use-order-cancellation';
 import { useOrderPayment } from '@/features/payments/use-order-payment';
 import { OrderActions } from './order-actions';
@@ -18,6 +19,7 @@ import type { OrderList } from '@/lib/api/types';
 import { formatMinor } from '@/lib/utils/money';
 
 const ORDERS_PAGE_SIZE = 10;
+const LOGIN_FOR_ORDERS = '/login?next=/orders';
 
 export function OrdersSkeleton() {
   return (
@@ -48,7 +50,10 @@ export function OrdersSkeleton() {
 export function OrdersView() {
   const router = useRouter();
   const { page, update } = useListParams();
-  const orders = useApiResource<OrderList>(`/orders?page=${page}&limit=${ORDERS_PAGE_SIZE}`);
+  const { user, loading: sessionLoading, refresh } = useSession();
+  const orders = useApiResource<OrderList>(
+    user ? `/orders?page=${page}&limit=${ORDERS_PAGE_SIZE}` : null,
+  );
   useClampedPage(orders.data, update);
   const unauthorized = orders.error instanceof ApiError && orders.error.status === 401;
   const { pay, payingOrderId } = useOrderPayment();
@@ -69,11 +74,17 @@ export function OrdersView() {
 
   useEffect(() => {
     if (unauthorized) {
-      router.replace('/login?next=/orders');
+      void refresh();
     }
-  }, [unauthorized, router]);
+  }, [unauthorized, refresh]);
 
-  const loading = orders.data === null && (orders.loading || unauthorized);
+  useEffect(() => {
+    if (!sessionLoading && !user) {
+      router.replace(LOGIN_FOR_ORDERS);
+    }
+  }, [sessionLoading, user, router]);
+
+  const loading = orders.data === null && (orders.loading || unauthorized || !user);
   if (loading) {
     return <OrdersSkeleton />;
   }

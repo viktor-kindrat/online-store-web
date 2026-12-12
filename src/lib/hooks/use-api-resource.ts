@@ -21,6 +21,12 @@ export interface ApiResource<TData> {
 export function useApiResource<TData>(path: string | null): ApiResource<TData> {
   const [settled, setSettled] = useState<Settled<TData> | null>(null);
   const [version, setVersion] = useState(0);
+  const [trackedPath, setTrackedPath] = useState(path);
+
+  if (trackedPath !== path) {
+    setTrackedPath(path);
+    setSettled(null);
+  }
 
   useEffect(() => {
     if (path === null) {
