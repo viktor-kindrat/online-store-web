@@ -1,10 +1,13 @@
-import { AdminOrders } from '@/features/admin/admin-orders';
+import { Suspense } from 'react';
+import { AdminOrders, AdminOrdersSkeleton } from '@/features/admin/admin-orders';
 
 export default function AdminOrdersPage() {
   return (
     <>
       <h1 className="mb-6 text-2xl font-semibold">Замовлення</h1>
-      <AdminOrders />
+      <Suspense fallback={<AdminOrdersSkeleton />}>
+        <AdminOrders />
+      </Suspense>
     </>
   );
 }
