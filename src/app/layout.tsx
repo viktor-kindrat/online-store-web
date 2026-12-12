@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Playfair_Display } from "next/font/google";
+import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { ToastProvider } from "@/components/ui/toast";
@@ -25,21 +26,21 @@ const playfair = Playfair_Display({
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://mh.khvis.dev"),
-  title: { default: "M&H — магазин одягу", template: "%s · M&H" },
-  description: "M&H — інтернет-магазин одягу.",
+  title: { default: "M&H — одяг та аксесуари", template: "%s · M&H" },
+  description: "M&H — інтернет-магазин одягу, взуття та аксесуарів: годинники, прикраси, сумки, окуляри.",
   applicationName: "M&H",
   openGraph: {
     type: "website",
     siteName: "M&H",
-    title: "M&H — магазин одягу",
-    description: "M&H — інтернет-магазин одягу.",
+    title: "M&H — одяг та аксесуари",
+    description: "M&H — інтернет-магазин одягу, взуття та аксесуарів: годинники, прикраси, сумки, окуляри.",
     url: "https://mh.khvis.dev",
     locale: "uk_UA",
   },
   twitter: {
     card: "summary_large_image",
-    title: "M&H — магазин одягу",
-    description: "M&H — інтернет-магазин одягу.",
+    title: "M&H — одяг та аксесуари",
+    description: "M&H — інтернет-магазин одягу, взуття та аксесуарів: годинники, прикраси, сумки, окуляри.",
   },
 };
 
@@ -61,10 +62,21 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <ThemeProvider>
           <ToastProvider>
             <SessionProvider>
+              <a
+                href="#main"
+                className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-control focus:bg-foreground focus:px-4 focus:py-2 focus:text-sm focus:text-background"
+              >
+                Перейти до вмісту
+              </a>
               <SiteHeader />
-              <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
+              <main
+                id="main"
+                tabIndex={-1}
+                className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 focus:outline-none"
+              >
                 {children}
               </main>
+              <SiteFooter />
             </SessionProvider>
           </ToastProvider>
         </ThemeProvider>
