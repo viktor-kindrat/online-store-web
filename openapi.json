@@ -2491,6 +2491,10 @@
           },
           "lineTotalMinor": {
             "type": "number"
+          },
+          "imageUrl": {
+            "type": "string",
+            "nullable": true
           }
         },
         "required": [
@@ -2498,13 +2502,17 @@
           "productName",
           "unitPriceMinor",
           "quantity",
-          "lineTotalMinor"
+          "lineTotalMinor",
+          "imageUrl"
         ]
       },
       "OrderView": {
         "type": "object",
         "properties": {
           "id": {
+            "type": "string"
+          },
+          "number": {
             "type": "string"
           },
           "status": {
@@ -2560,6 +2568,7 @@
         },
         "required": [
           "id",
+          "number",
           "status",
           "cancellable",
           "subtotalMinor",

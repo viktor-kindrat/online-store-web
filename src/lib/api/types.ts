@@ -103,10 +103,12 @@ export interface OrderItemView {
   unitPriceMinor: number;
   quantity: number;
   lineTotalMinor: number;
+  imageUrl: string | null;
 }
 
 export interface OrderView {
   id: string;
+  number: string;
   status: OrderStatus;
   cancellable: boolean;
   subtotalMinor: number;

@@ -1,18 +1,16 @@
 'use client';
 
-import { CreditCard, XCircle } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError } from '@/lib/api/client';
-import { Badge, orderStatusTone } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useOrderCancellation } from '@/features/orders/use-order-cancellation';
 import { useOrderPayment } from '@/features/payments/use-order-payment';
+import { OrderActions } from './order-actions';
+import { OrderListItem } from './order-list-item';
 import type { OrderView } from '@/lib/api/types';
 import { formatMinor } from '@/lib/utils/money';
-import { orderStatusLabel } from '@/lib/utils/labels';
 
 export function OrdersView() {
   const router = useRouter();
@@ -65,16 +63,23 @@ export function OrdersView() {
 
   if (loading) {
     return (
-      <div className="flex flex-col divide-y divide-border">
-        {Array.from({ length: 4 }, (_, index) => (
-          <div key={index} className="flex items-center justify-between py-3">
-            <div className="flex flex-col gap-2">
-              <Skeleton className="h-4 w-64" />
-              <Skeleton className="h-3 w-40" />
+      <div className="flex flex-col gap-4">
+        {Array.from({ length: 3 }, (_, index) => (
+          <div
+            key={index}
+            className="flex flex-col gap-4 rounded-xl border border-border p-4 sm:p-5"
+          >
+            <div className="flex items-start justify-between">
+              <div className="flex flex-col gap-2">
+                <Skeleton className="h-5 w-48" />
+                <Skeleton className="h-3 w-36" />
+              </div>
+              <Skeleton className="h-6 w-24" />
             </div>
-            <div className="flex flex-col items-end gap-2">
-              <Skeleton className="h-4 w-24" />
-              <Skeleton className="h-3 w-16" />
+            <div className="flex gap-2">
+              {Array.from({ length: 3 }, (_, thumb) => (
+                <Skeleton key={thumb} className="size-14" />
+              ))}
             </div>
           </div>
         ))}
@@ -93,52 +98,23 @@ export function OrdersView() {
 
   return (
     <>
-      <ul className="flex flex-col divide-y divide-border">
+      <ul className="flex flex-col gap-4">
         {orders.map((order) => (
-          <li
-            key={order.id}
-            className="flex items-center justify-between gap-4 py-3"
-          >
-            <div>
-              <p className="font-mono text-sm">{order.id}</p>
-              <p className="text-sm text-muted">
-                {new Date(order.createdAt).toLocaleString()}
-              </p>
-            </div>
-            <div className="flex flex-col items-end gap-1">
-              <Badge tone={orderStatusTone(order.status)}>
-                {orderStatusLabel(order.status)}
-              </Badge>
-              <p className="font-semibold tabular-nums">
-                {formatMinor(order.totalMinor)}
-              </p>
-              {order.cancellable ? (
-                <div className="mt-1 flex flex-wrap justify-end gap-2">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    disabled={cancellation.cancelling}
-                    onClick={() => cancellation.request(order)}
-                  >
-                    <XCircle className="size-4" aria-hidden />
-                    Скасувати
-                  </Button>
-                  {order.status === 'PENDING_PAYMENT' ? (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={payingOrderId !== null}
-                      onClick={() => void pay(order.id)}
-                    >
-                      <CreditCard className="size-4" aria-hidden />
-                      {payingOrderId === order.id
-                        ? 'Перехід до оплати…'
-                        : 'Сплатити'}
-                    </Button>
-                  ) : null}
-                </div>
-              ) : null}
-            </div>
+          <li key={order.id}>
+            <OrderListItem
+              order={order}
+              actions={
+                order.cancellable ? (
+                  <OrderActions
+                    order={order}
+                    cancelling={cancellation.cancelling}
+                    payingOrderId={payingOrderId}
+                    onCancel={cancellation.request}
+                    onPay={(orderId) => void pay(orderId)}
+                  />
+                ) : null
+              }
+            />
           </li>
         ))}
       </ul>

@@ -924,9 +924,11 @@ export interface components {
             unitPriceMinor: number;
             quantity: number;
             lineTotalMinor: number;
+            imageUrl: string | null;
         };
         OrderView: {
             id: string;
+            number: string;
             /** @enum {string} */
             status: "PENDING_PAYMENT" | "PAID" | "PROCESSING" | "SHIPPED" | "DELIVERED" | "CANCELLED";
             cancellable: boolean;

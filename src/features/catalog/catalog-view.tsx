@@ -18,6 +18,7 @@ import type { Category, Paginated, Product } from '@/lib/api/types';
 import { excerpt, toPlainText } from '@/lib/utils/html';
 import { mediaUrl } from '@/lib/utils/media';
 import { formatMinor } from '@/lib/utils/money';
+import { pluralizeProducts } from '@/lib/utils/plural';
 import { CatalogHero } from './catalog-hero';
 
 const PAGE_SIZE = 12;
@@ -32,18 +33,6 @@ const SORT_OPTIONS: ReadonlyArray<{ value: string; label: string }> = [
   { value: 'price-asc', label: 'Ціна: від дешевих' },
   { value: 'price-desc', label: 'Ціна: від дорогих' },
 ];
-
-function pluralizeProducts(count: number): string {
-  const mod10 = count % 10;
-  const mod100 = count % 100;
-  if (mod10 === 1 && mod100 !== 11) {
-    return `${count} товар`;
-  }
-  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) {
-    return `${count} товари`;
-  }
-  return `${count} товарів`;
-}
 
 export function CatalogView() {
   const params = useParams();

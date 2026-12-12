@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Badge, orderStatusTone } from '@/components/ui/badge';
 import { Select } from '@/components/ui/select';
-import { TableRowsSkeleton } from '@/components/ui/skeleton';
+import { Table, TableSkeleton, Tbody, Td, Th, Thead, Tr } from '@/components/ui/table';
 import { useToast } from '@/components/ui/toast';
 import { api } from '@/lib/api/client';
 import type { OrderStatus, OrderView } from '@/lib/api/types';
@@ -68,42 +68,48 @@ export function AdminOrders() {
   if (loading) {
     return (
       <section className="flex flex-col gap-4">
-        <TableRowsSkeleton rows={6} cols={4} />
+        <TableSkeleton
+          rows={6}
+          columns={[
+            { header: 'Замовлення', cell: 'h-4 w-20' },
+            { header: 'Статус', cell: 'h-5 w-24 rounded-full' },
+            { header: 'Сума', align: 'right', cell: 'h-4 w-16' },
+            { header: 'Змінити', align: 'right', cell: 'h-8 w-44 rounded-control' },
+          ]}
+        />
       </section>
     );
   }
 
   return (
     <section className="flex flex-col gap-4">
-      <table className="w-full text-left text-sm">
-        <thead className="text-muted">
-          <tr>
-            <th className="py-2">Замовлення</th>
-            <th>Статус</th>
-            <th className="pr-6 text-right">Сума</th>
-            <th className="text-right">Змінити</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border">
+      <Table>
+        <Thead>
+          <Tr>
+            <Th>Замовлення</Th>
+            <Th>Статус</Th>
+            <Th align="right">Сума</Th>
+            <Th align="right">Змінити</Th>
+          </Tr>
+        </Thead>
+        <Tbody>
           {orders.map((order) => {
             const nextStatuses = ADMIN_STATUS_TRANSITIONS[order.status];
             return (
-              <tr key={order.id}>
-                <td className="py-2 font-mono text-xs">{order.id.slice(0, 8)}</td>
-                <td>
+              <Tr key={order.id}>
+                <Td className="font-medium tabular-nums">{order.number}</Td>
+                <Td>
                   <Badge tone={orderStatusTone(order.status)}>
                     {orderStatusLabel(order.status)}
                   </Badge>
-                </td>
-                <td className="py-2 pr-6 text-right tabular-nums font-semibold">
+                </Td>
+                <Td numeric className="font-semibold">
                   {formatMinor(order.totalMinor)}
-                </td>
-                <td className="py-2 text-right">
+                </Td>
+                <Td align="right">
                   <div className="ml-auto w-44">
                     {nextStatuses.length === 0 ? (
-                      <span className="block py-1.5 pl-2.5 text-left text-muted">
-                        —
-                      </span>
+                      <span className="block text-left text-muted">—</span>
                     ) : (
                       <Select
                         fullWidth
@@ -128,12 +134,12 @@ export function AdminOrders() {
                       </Select>
                     )}
                   </div>
-                </td>
-              </tr>
+                </Td>
+              </Tr>
             );
           })}
-        </tbody>
-      </table>
+        </Tbody>
+      </Table>
     </section>
   );
 }
