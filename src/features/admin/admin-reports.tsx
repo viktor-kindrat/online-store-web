@@ -1,154 +1,197 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
+import { LoadFailed } from '@/components/feedback/load-failed';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableSkeleton, Tbody, Td, Th, Thead, Tr } from '@/components/ui/table';
-import { useToast } from '@/components/ui/toast';
-import { api } from '@/lib/api/client';
-import type {
-  RevenueReport,
-  SalesByCategoryRow,
-  TopProductRow,
-} from '@/lib/api/types';
+import type { RevenueReport, SalesByCategoryRow, TopProductRow } from '@/lib/api/types';
+import { useApiResource, type ApiResource } from '@/lib/hooks/use-api-resource';
+import { useListParams } from '@/lib/hooks/use-list-params';
+import { errorMessage } from '@/lib/utils/errors';
 import { formatMinor } from '@/lib/utils/money';
 import {
+  describeReportPeriod,
+  parseReportPeriod,
   ReportPeriodForm,
   reportPeriodQuery,
   type ReportPeriod,
 } from './reports/report-period-form';
 
-export function AdminReports() {
-  const toast = useToast();
-  const [revenue, setRevenue] = useState<RevenueReport | null>(null);
-  const [byCategory, setByCategory] = useState<SalesByCategoryRow[]>([]);
-  const [topProducts, setTopProducts] = useState<TopProductRow[]>([]);
-  const [loading, setLoading] = useState(true);
+const TOP_PRODUCTS_LIMIT = 10;
 
-  useEffect(() => {
-    let active = true;
-    Promise.all([
-      api.get<SalesByCategoryRow[]>('/admin/reports/sales-by-category'),
-      api.get<TopProductRow[]>('/admin/reports/top-products?limit=10'),
-    ])
-      .then(([categories, products]) => {
-        if (!active) {
-          return;
-        }
-        setByCategory(categories);
-        setTopProducts(products);
-      })
-      .catch((cause: unknown) => {
-        if (active) {
-          toast.reportError(cause, 'Не вдалося завантажити звіти');
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setLoading(false);
-        }
-      });
-    return () => {
-      active = false;
-    };
-  }, [toast]);
+interface SalesRow {
+  key: string;
+  label: string;
+  unitsSold: number;
+  revenueMinor: number;
+}
 
-  async function loadRevenue(period: ReportPeriod): Promise<void> {
-    const query = reportPeriodQuery(period);
-    await toast.run(
-      async () => {
-        setRevenue(
-          await api.get<RevenueReport>(
-            `/admin/reports/revenue?${query.toString()}`,
-          ),
-        );
-      },
-      { success: 'Звіт про дохід оновлено', error: 'Не вдалося завантажити дохід' },
-    );
+function reportPath(report: string, period: ReportPeriod, extra: Record<string, string> = {}): string {
+  const query = reportPeriodQuery(period);
+  for (const [name, value] of Object.entries(extra)) {
+    query.set(name, value);
   }
+  const search = query.toString();
+  return search ? `/admin/reports/${report}?${search}` : `/admin/reports/${report}`;
+}
+
+function ReportSection({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-3">
+      <h2 className="font-medium">{title}</h2>
+      {children}
+    </div>
+  );
+}
+
+function ReportState<TData>({
+  resource,
+  fallback,
+  failure,
+  children,
+}: {
+  resource: ApiResource<TData>;
+  fallback: ReactNode;
+  failure: string;
+  children: (data: TData) => ReactNode;
+}) {
+  if (resource.data !== null) {
+    return children(resource.data);
+  }
+  if (resource.loading) {
+    return fallback;
+  }
+  return <LoadFailed message={errorMessage(resource.error, failure)} onRetry={resource.reload} />;
+}
+
+function SalesTable({ firstHeader, rows }: { firstHeader: string; rows: readonly SalesRow[] }) {
+  if (rows.length === 0) {
+    return <p className="text-muted">За цей період оплачених продажів немає.</p>;
+  }
+  return (
+    <Table>
+      <Thead>
+        <Tr>
+          <Th>{firstHeader}</Th>
+          <Th align="right">Одиниць</Th>
+          <Th align="right">Дохід</Th>
+        </Tr>
+      </Thead>
+      <Tbody>
+        {rows.map((row) => (
+          <Tr key={row.key}>
+            <Td>{row.label}</Td>
+            <Td numeric>{row.unitsSold}</Td>
+            <Td numeric className="font-semibold">
+              {formatMinor(row.revenueMinor)}
+            </Td>
+          </Tr>
+        ))}
+      </Tbody>
+    </Table>
+  );
+}
+
+function SalesTableSkeleton({ firstHeader }: { firstHeader: string }) {
+  return (
+    <TableSkeleton
+      rows={5}
+      columns={[
+        { header: firstHeader, cell: 'h-4 w-40' },
+        { header: 'Одиниць', align: 'right', cell: 'h-4 w-10' },
+        { header: 'Дохід', align: 'right', cell: 'h-4 w-16' },
+      ]}
+    />
+  );
+}
+
+export function AdminReportsSkeleton() {
+  return (
+    <section className="flex flex-col gap-8">
+      <Skeleton className="h-16 w-full max-w-lg" />
+      <Skeleton className="h-8 w-64" />
+      <SalesTableSkeleton firstHeader="Категорія" />
+    </section>
+  );
+}
+
+export function AdminReports() {
+  const { value, update } = useListParams();
+  const period = parseReportPeriod(value('from'), value('to'));
+  const revenue = useApiResource<RevenueReport>(reportPath('revenue', period));
+  const byCategory = useApiResource<SalesByCategoryRow[]>(reportPath('sales-by-category', period));
+  const topProducts = useApiResource<TopProductRow[]>(
+    reportPath('top-products', period, { limit: String(TOP_PRODUCTS_LIMIT) }),
+  );
 
   return (
     <section className="flex flex-col gap-8">
-      <div className="flex flex-col gap-3">
-        <h2 className="font-medium">Дохід</h2>
-        <ReportPeriodForm submitLabel="Завантажити" onSubmit={loadRevenue} />
-        {revenue ? (
-          <p className="text-lg">
-            <span className="font-semibold tabular-nums">
-              {formatMinor(revenue.totalMinor)}
-            </span>{' '}
-            за <span className="tabular-nums">{revenue.orderCount}</span> замовлень
-          </p>
-        ) : null}
+      <div className="flex flex-col gap-2">
+        <ReportPeriodForm
+          value={period}
+          submitLabel="Показати"
+          onSubmit={(next) => update({ from: next.from || null, to: next.to || null })}
+          onReset={() => update({ from: null, to: null })}
+        />
+        <p className="text-sm text-muted">
+          Звіти {describeReportPeriod(period)}. Замовлення враховуються за датою оплати.
+        </p>
       </div>
 
-      <div className="flex flex-col gap-3">
-        <h2 className="font-medium">Продажі за категоріями</h2>
-        {loading ? (
-          <TableSkeleton
-            rows={5}
-            columns={[
-              { header: 'Категорія', cell: 'h-4 w-40' },
-              { header: 'Одиниць', align: 'right', cell: 'h-4 w-10' },
-              { header: 'Дохід', align: 'right', cell: 'h-4 w-16' },
-            ]}
-          />
-        ) : (
-          <Table>
-            <Thead>
-              <Tr>
-                <Th>Категорія</Th>
-                <Th align="right">Одиниць</Th>
-                <Th align="right">Дохід</Th>
-              </Tr>
-            </Thead>
-            <Tbody>
-              {byCategory.map((row) => (
-                <Tr key={row.categoryId}>
-                  <Td>{row.categoryName}</Td>
-                  <Td numeric>{row.unitsSold}</Td>
-                  <Td numeric className="font-semibold">
-                    {formatMinor(row.revenueMinor)}
-                  </Td>
-                </Tr>
-              ))}
-            </Tbody>
-          </Table>
-        )}
-      </div>
+      <ReportSection title="Дохід">
+        <ReportState
+          resource={revenue}
+          failure="Не вдалося завантажити дохід"
+          fallback={<Skeleton className="h-7 w-64" />}
+        >
+          {(report) => (
+            <p className="text-lg">
+              <span className="font-semibold tabular-nums">{formatMinor(report.totalMinor)}</span>{' '}
+              за <span className="tabular-nums">{report.orderCount}</span> оплачених замовлень
+            </p>
+          )}
+        </ReportState>
+      </ReportSection>
 
-      <div className="flex flex-col gap-3">
-        <h2 className="font-medium">Топ товарів</h2>
-        {loading ? (
-          <TableSkeleton
-            rows={5}
-            columns={[
-              { header: 'Товар', cell: 'h-4 w-40' },
-              { header: 'Одиниць', align: 'right', cell: 'h-4 w-10' },
-              { header: 'Дохід', align: 'right', cell: 'h-4 w-16' },
-            ]}
-          />
-        ) : (
-          <Table>
-            <Thead>
-              <Tr>
-                <Th>Товар</Th>
-                <Th align="right">Одиниць</Th>
-                <Th align="right">Дохід</Th>
-              </Tr>
-            </Thead>
-            <Tbody>
-              {topProducts.map((row) => (
-                <Tr key={row.productId}>
-                  <Td>{row.productName}</Td>
-                  <Td numeric>{row.unitsSold}</Td>
-                  <Td numeric className="font-semibold">
-                    {formatMinor(row.revenueMinor)}
-                  </Td>
-                </Tr>
-              ))}
-            </Tbody>
-          </Table>
-        )}
-      </div>
+      <ReportSection title="Продажі за категоріями">
+        <ReportState
+          resource={byCategory}
+          failure="Не вдалося завантажити продажі за категоріями"
+          fallback={<SalesTableSkeleton firstHeader="Категорія" />}
+        >
+          {(rows) => (
+            <SalesTable
+              firstHeader="Категорія"
+              rows={rows.map((row) => ({
+                key: row.categoryId,
+                label: row.categoryName,
+                unitsSold: row.unitsSold,
+                revenueMinor: row.revenueMinor,
+              }))}
+            />
+          )}
+        </ReportState>
+      </ReportSection>
+
+      <ReportSection title={`Топ-${TOP_PRODUCTS_LIMIT} товарів`}>
+        <ReportState
+          resource={topProducts}
+          failure="Не вдалося завантажити топ товарів"
+          fallback={<SalesTableSkeleton firstHeader="Товар" />}
+        >
+          {(rows) => (
+            <SalesTable
+              firstHeader="Товар"
+              rows={rows.map((row) => ({
+                key: row.productId,
+                label: row.productName,
+                unitsSold: row.unitsSold,
+                revenueMinor: row.revenueMinor,
+              }))}
+            />
+          )}
+        </ReportState>
+      </ReportSection>
     </section>
   );
 }
