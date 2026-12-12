@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { connection } from 'next/server';
 import { Suspense } from 'react';
 import { CatalogView } from '@/features/catalog/catalog-view';
 import {
@@ -34,7 +35,7 @@ export async function generateMetadata({
 }: PageProps<'/category/[slug]'>): Promise<Metadata> {
   const { slug } = await params;
   const category = await fetchCategory(slug);
-  return { title: category ? `${category.name} — M&H` : 'Каталог — M&H' };
+  return { title: category ? category.name : 'Каталог' };
 }
 
 function CatalogFallback() {
@@ -46,10 +47,26 @@ function CatalogFallback() {
   );
 }
 
+async function Connection() {
+  await connection();
+  return null;
+}
+
+function DynamicMarker() {
+  return (
+    <Suspense>
+      <Connection />
+    </Suspense>
+  );
+}
+
 export default function CategoryPage() {
   return (
-    <Suspense fallback={<CatalogFallback />}>
-      <CatalogView />
-    </Suspense>
+    <>
+      <Suspense fallback={<CatalogFallback />}>
+        <CatalogView />
+      </Suspense>
+      <DynamicMarker />
+    </>
   );
 }

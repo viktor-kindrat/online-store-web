@@ -11,15 +11,22 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import Link from 'next/link';
 import { createPortal } from 'react-dom';
 import { errorMessage } from '@/lib/utils/errors';
 
 type ToastVariant = 'success' | 'error';
 
+export interface ToastAction {
+  label: string;
+  href: string;
+}
+
 interface ToastItem {
   id: number;
   variant: ToastVariant;
   message: string;
+  action?: ToastAction;
 }
 
 interface ActionMessages {
@@ -28,7 +35,7 @@ interface ActionMessages {
 }
 
 interface ToastContextValue {
-  success: (message: string) => void;
+  success: (message: string, action?: ToastAction) => void;
   error: (message: string) => void;
   reportError: (cause: unknown, fallback: string) => void;
   run: (
@@ -56,15 +63,20 @@ export function ToastProvider({ children }: { children: ReactNode }): ReactNode 
   }, []);
 
   const notify = useCallback(
-    (message: string, variant: ToastVariant = 'success'): void => {
+    (
+      message: string,
+      variant: ToastVariant = 'success',
+      action?: ToastAction,
+    ): void => {
       const id = (nextId.current += 1);
-      setToasts((current) => [...current, { id, variant, message }]);
+      setToasts((current) => [...current, { id, variant, message, action }]);
     },
     [],
   );
 
   const value = useMemo<ToastContextValue>(() => {
-    const success = (message: string): void => notify(message, 'success');
+    const success = (message: string, action?: ToastAction): void =>
+      notify(message, 'success', action);
     const error = (message: string): void => notify(message, 'error');
     const reportError = (cause: unknown, fallback: string): void =>
       notify(errorMessage(cause, fallback), 'error');
@@ -136,7 +148,18 @@ function ToastCard({
         className={`mt-0.5 size-5 shrink-0 ${isError ? 'text-danger-text' : 'text-success-text'}`}
         aria-hidden
       />
-      <p className="flex-1 text-sm text-foreground">{toast.message}</p>
+      <div className="flex flex-1 flex-col gap-1">
+        <p className="text-sm text-foreground">{toast.message}</p>
+        {toast.action ? (
+          <Link
+            href={toast.action.href}
+            onClick={onDismiss}
+            className="w-fit text-sm font-semibold text-foreground underline underline-offset-2 hover:text-accent"
+          >
+            {toast.action.label}
+          </Link>
+        ) : null}
+      </div>
       <button
         type="button"
         onClick={onDismiss}
