@@ -6,6 +6,13 @@ import { ThemeProvider } from "@/components/theme/theme-provider";
 import { ToastProvider } from "@/components/ui/toast";
 import { EmailVerificationProvider } from "@/features/auth/email-verification/email-verification-provider";
 import { SessionProvider } from "@/features/auth/session";
+import {
+  SITE_DESCRIPTION,
+  SITE_NAME,
+  SITE_OPEN_GRAPH,
+  SITE_TITLE,
+  SITE_URL,
+} from "@/lib/config/site";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -26,22 +33,20 @@ const playfair = Playfair_Display({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://mh.khvis.dev"),
-  title: { default: "M&H — одяг та аксесуари", template: "%s · M&H" },
-  description: "M&H — інтернет-магазин одягу, взуття та аксесуарів: годинники, прикраси, сумки, окуляри.",
-  applicationName: "M&H",
+  metadataBase: new URL(SITE_URL),
+  title: { default: SITE_TITLE, template: `%s · ${SITE_NAME}` },
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
   openGraph: {
-    type: "website",
-    siteName: "M&H",
-    title: "M&H — одяг та аксесуари",
-    description: "M&H — інтернет-магазин одягу, взуття та аксесуарів: годинники, прикраси, сумки, окуляри.",
-    url: "https://mh.khvis.dev",
-    locale: "uk_UA",
+    ...SITE_OPEN_GRAPH,
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    url: SITE_URL,
   },
   twitter: {
     card: "summary_large_image",
-    title: "M&H — одяг та аксесуари",
-    description: "M&H — інтернет-магазин одягу, взуття та аксесуарів: годинники, прикраси, сумки, окуляри.",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
   },
 };
 
