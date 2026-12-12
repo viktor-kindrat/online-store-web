@@ -4,7 +4,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
-import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PasswordInput } from '@/components/ui/password-input';
@@ -15,20 +14,15 @@ import { pendingVerificationStore } from '@/features/auth/email-verification/pen
 import { verifyEmailHref } from '@/features/auth/email-verification/email-verification-api';
 import { safeNextPath } from '@/features/auth/safe-next-path';
 import { useSession } from '@/features/auth/session';
+import {
+  credentialsSchema,
+  EMPTY_CREDENTIALS,
+  MAX_PASSWORD_LENGTH,
+  MIN_PASSWORD_LENGTH,
+  type Credentials,
+} from '@/features/auth/credentials-schema';
+import { MAX_EMAIL_LENGTH } from '@/lib/validation/fields';
 import type { PendingEmailVerificationView, UserView } from '@/lib/api/types';
-
-const credentialsSchema = z.object({
-  email: z
-    .string()
-    .email('Невірна адреса електронної пошти')
-    .max(254, 'Не більше 254 символів'),
-  password: z
-    .string()
-    .min(8, 'Мінімум 8 символів')
-    .max(100, 'Не більше 100 символів'),
-});
-
-type Credentials = z.infer<typeof credentialsSchema>;
 
 interface AuthFormProps {
   mode: 'login' | 'register';
@@ -49,9 +43,9 @@ export function AuthForm({ mode }: AuthFormProps) {
     handleSubmit,
     reset,
     formState: { errors, isSubmitting },
-  } = useForm<Credentials>({
+  } = useForm({
     resolver: zodResolver(credentialsSchema),
-    defaultValues: { email: '', password: '' },
+    defaultValues: EMPTY_CREDENTIALS,
   });
 
   async function signIn(values: Credentials): Promise<void> {
@@ -104,7 +98,7 @@ export function AuthForm({ mode }: AuthFormProps) {
         <Input
           type="email"
           autoComplete="email"
-          maxLength={254}
+          maxLength={MAX_EMAIL_LENGTH}
           aria-invalid={errors.email ? true : undefined}
           aria-describedby={errors.email ? 'auth-email-error' : undefined}
           {...register('email')}
@@ -119,7 +113,7 @@ export function AuthForm({ mode }: AuthFormProps) {
         Пароль
         <PasswordInput
           autoComplete={isLogin ? 'current-password' : 'new-password'}
-          maxLength={100}
+          maxLength={MAX_PASSWORD_LENGTH}
           aria-invalid={errors.password ? true : undefined}
           aria-describedby={errors.password ? 'auth-password-error' : undefined}
           {...register('password')}
@@ -129,7 +123,7 @@ export function AuthForm({ mode }: AuthFormProps) {
             {errors.password.message}
           </span>
         ) : !isLogin ? (
-          <span className="text-muted">Щонайменше 8 символів</span>
+          <span className="text-muted">Щонайменше {MIN_PASSWORD_LENGTH} символів</span>
         ) : null}
       </label>
       <Button variant="primary" size="lg" type="submit" disabled={isSubmitting}>
