@@ -12,8 +12,8 @@ import { Select } from '@/components/ui/select';
 import { RichTextEditor } from '@/features/admin/rich-text-editor';
 import type { Category } from '@/lib/api/types';
 import { productStatusLabel } from '@/lib/utils/labels';
+import { ACCEPTED_IMAGE_HINT, ACCEPTED_IMAGE_TYPES } from '@/lib/validation/images';
 import {
-  ACCEPTED_IMAGE_TYPES,
   PRODUCT_LIMITS,
   PRODUCT_STATUSES,
   productFormSchema,
@@ -245,7 +245,7 @@ export function ProductForm({
             )}
           />
         </div>
-        <span className="text-muted">PNG, JPEG, WebP або GIF, до 5 МБ</span>
+        <span className="text-muted">{ACCEPTED_IMAGE_HINT}</span>
         {errors.image ? (
           <span role="alert" className="text-danger-text">
             {errors.image.message}

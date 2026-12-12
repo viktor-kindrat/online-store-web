@@ -79,8 +79,9 @@ async function request<TResponse>(
   allowRefresh = true,
 ): Promise<TResponse> {
   const method = (init?.method ?? 'GET').toUpperCase();
+  const isMultipart = init?.body instanceof FormData;
   const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
+    ...(isMultipart ? {} : { 'Content-Type': 'application/json' }),
     ...(init?.headers as Record<string, string> | undefined),
   };
   if (UNSAFE_METHODS.has(method)) {
@@ -148,4 +149,9 @@ export const api = {
     request<TResponse>(path, buildInit('PATCH', body)),
   del: <TResponse>(path: string): Promise<TResponse> =>
     request<TResponse>(path, buildInit('DELETE', undefined)),
+  upload: <TResponse>(path: string, file: File): Promise<TResponse> => {
+    const form = new FormData();
+    form.append('file', file);
+    return request<TResponse>(path, { method: 'POST', body: form });
+  },
 };

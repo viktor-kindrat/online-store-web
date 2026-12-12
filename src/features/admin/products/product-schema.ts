@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { ProductStatus } from '@/lib/api/types';
 import { optionalText, REQUIRED_MESSAGE, requiredText, wholeNumber } from '@/lib/validation/fields';
+import { ACCEPTED_IMAGE_TYPES, MAX_IMAGE_BYTES } from '@/lib/validation/images';
 
 export const PRODUCT_LIMITS = {
   name: 200,
@@ -10,13 +11,11 @@ export const PRODUCT_LIMITS = {
   attributes: 50,
   attributeName: 100,
   attributeValue: 500,
-  imageBytes: 5 * 1024 * 1024,
 } as const;
 
 export const DEFAULT_MAX_PER_ORDER = 10;
 export const PRODUCT_STATUSES = ['DRAFT', 'ACTIVE', 'ARCHIVED'] as const satisfies
   readonly ProductStatus[];
-export const ACCEPTED_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
 
 const isFile = (value: unknown): value is File =>
   typeof File !== 'undefined' && value instanceof File;
@@ -24,7 +23,7 @@ const isFile = (value: unknown): value is File =>
 const imageSchema = z
   .custom<File>(isFile, { error: 'Оберіть файл зображення' })
   .refine((file) => ACCEPTED_IMAGE_TYPES.includes(file.type), 'Підтримуються PNG, JPEG, WebP або GIF')
-  .refine((file) => file.size <= PRODUCT_LIMITS.imageBytes, 'Файл має бути не більшим за 5 МБ')
+  .refine((file) => file.size <= MAX_IMAGE_BYTES, 'Файл має бути не більшим за 5 МБ')
   .nullable();
 
 const attributeSchema = z

@@ -15,11 +15,12 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/select';
 import { useToast } from '@/components/ui/toast';
+import { api } from '@/lib/api/client';
+import type { MediaAssetView } from '@/lib/api/types';
 import { mediaUrl } from '@/lib/utils/media';
+import { ACCEPTED_IMAGE_TYPES } from '@/lib/validation/images';
 
-const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000/api/v1';
-
+const UNSUPPORTED_IMAGE_MESSAGE = 'Можна вставляти лише зображення PNG, JPEG, WebP або GIF.';
 const FONT_SIZES = ['14px', '16px', '20px', '28px'];
 const IMAGE_WIDTHS = ['25%', '50%', '75%', '100%'];
 
@@ -41,51 +42,9 @@ const ResizableImage = Image.extend({
   },
 });
 
-function readCookie(name: string): string | undefined {
-  if (typeof document === 'undefined') {
-    return undefined;
-  }
-  const entry = document.cookie
-    .split('; ')
-    .find((row) => row.startsWith(`${name}=`));
-  return entry?.slice(name.length + 1);
-}
-
-async function ensureCsrf(): Promise<string | undefined> {
-  const existing = readCookie('csrf_token');
-  if (existing) {
-    return existing;
-  }
-  try {
-    const response = await fetch(`${API_BASE}/auth/csrf`, {
-      credentials: 'include',
-    });
-    const data = (await response.json()) as { csrfToken?: string };
-    return data.csrfToken;
-  } catch {
-    return undefined;
-  }
-}
-
 async function uploadImage(file: File): Promise<string> {
-  const csrf = await ensureCsrf();
-  const form = new FormData();
-  form.append('file', file);
-  const headers: Record<string, string> = {};
-  if (csrf) {
-    headers['X-CSRF-Token'] = csrf;
-  }
-  const response = await fetch(`${API_BASE}/admin/media`, {
-    method: 'POST',
-    credentials: 'include',
-    headers,
-    body: form,
-  });
-  if (!response.ok) {
-    throw new Error('Не вдалося завантажити');
-  }
-  const data = (await response.json()) as { url: string };
-  return mediaUrl(data.url) ?? data.url;
+  const asset = await api.upload<MediaAssetView>('/admin/media', file);
+  return mediaUrl(asset.url) ?? asset.url;
 }
 
 interface ToolbarButtonProps {
@@ -182,6 +141,10 @@ export function RichTextEditor({ value, onChange }: RichTextEditorProps) {
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!file) {
+      return;
+    }
+    if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
+      toast.error(UNSUPPORTED_IMAGE_MESSAGE);
       return;
     }
     await toast.run(
@@ -282,7 +245,7 @@ export function RichTextEditor({ value, onChange }: RichTextEditorProps) {
         <input
           ref={fileInputRef}
           type="file"
-          accept="image/*"
+          accept={ACCEPTED_IMAGE_TYPES.join(',')}
           className="hidden"
           onChange={(event) => void onPickImage(event)}
         />
