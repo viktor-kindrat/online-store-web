@@ -61,7 +61,7 @@ jobs:
           set -e
           CMD=$(aws ssm send-command \
             --instance-ids "$INSTANCE_ID" \
-            --document-name briffai-deploy \
+            --document-name mh-deploy \
             --parameters "Service=[\"$SERVICE\"]" \
             --query Command.CommandId --output text)
           echo "SSM command id: $CMD"
