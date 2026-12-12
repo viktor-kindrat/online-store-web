@@ -180,6 +180,22 @@ export interface paths {
         patch: operations["AddressesController_update_v1"];
         trace?: never;
     };
+    "/api/v1/admin/customers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AdminCustomersController_get_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/products": {
         parameters: {
             query?: never;
@@ -769,6 +785,13 @@ export interface components {
             street: string;
             postalCode: string;
         };
+        CustomerDetailsView: {
+            userId: string;
+            email: string;
+            firstName: string | null;
+            lastName: string | null;
+            phone: string | null;
+        };
         ProductView: {
             id: string;
             categoryId: string;
@@ -970,6 +993,24 @@ export interface components {
             code: "COURIER" | "POSTAL_SERVICE" | "PICKUP";
             name: string;
             feeMinor: number;
+        };
+        AdminOrderView: {
+            id: string;
+            number: string;
+            /** @enum {string} */
+            status: "PENDING_PAYMENT" | "PAID" | "PROCESSING" | "SHIPPED" | "DELIVERED" | "CANCELLED";
+            cancellable: boolean;
+            subtotalMinor: number;
+            discountMinor: number;
+            /** @enum {string} */
+            deliveryMethod: "COURIER" | "POSTAL_SERVICE" | "PICKUP";
+            deliveryFeeMinor: number;
+            totalMinor: number;
+            shippingAddress: Record<string, never>;
+            promotionId: string | null;
+            items: components["schemas"]["OrderItemView"][];
+            createdAt: string;
+            customerId: string;
         };
         ChangeOrderStatusRequestDto: {
             /** @enum {string} */
@@ -1366,6 +1407,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CustomerAddressView"];
+                };
+            };
+        };
+    };
+    AdminCustomersController_get_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerDetailsView"];
                 };
             };
         };
@@ -2005,7 +2067,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["OrderView"][];
+                    "application/json": components["schemas"]["AdminOrderView"][];
                 };
             };
         };

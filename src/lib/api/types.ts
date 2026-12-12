@@ -121,6 +121,18 @@ export interface OrderView {
   createdAt: string;
 }
 
+export interface AdminOrderView extends OrderView {
+  customerId: string;
+}
+
+export interface CustomerDetailsView {
+  userId: string;
+  email: string;
+  firstName: string | null;
+  lastName: string | null;
+  phone: string | null;
+}
+
 export interface OrderCancellationView {
   orderId: string;
   status: 'CANCELLED';

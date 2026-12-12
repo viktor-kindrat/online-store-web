@@ -401,6 +401,36 @@
         ]
       }
     },
+    "/api/v1/admin/customers/{id}": {
+      "get": {
+        "operationId": "AdminCustomersController_get_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerDetailsView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "AdminCustomers"
+        ]
+      }
+    },
     "/api/v1/products": {
       "get": {
         "operationId": "ProductsController_list_v1",
@@ -1306,7 +1336,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/OrderView"
+                    "$ref": "#/components/schemas/AdminOrderView"
                   }
                 }
               }
@@ -1856,6 +1886,36 @@
           "city",
           "street",
           "postalCode"
+        ]
+      },
+      "CustomerDetailsView": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "firstName": {
+            "type": "string",
+            "nullable": true
+          },
+          "lastName": {
+            "type": "string",
+            "nullable": true
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "userId",
+          "email",
+          "firstName",
+          "lastName",
+          "phone"
         ]
       },
       "ProductView": {
@@ -2694,6 +2754,86 @@
           "code",
           "name",
           "feeMinor"
+        ]
+      },
+      "AdminOrderView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "PENDING_PAYMENT",
+              "PAID",
+              "PROCESSING",
+              "SHIPPED",
+              "DELIVERED",
+              "CANCELLED"
+            ],
+            "type": "string"
+          },
+          "cancellable": {
+            "type": "boolean"
+          },
+          "subtotalMinor": {
+            "type": "number"
+          },
+          "discountMinor": {
+            "type": "number"
+          },
+          "deliveryMethod": {
+            "enum": [
+              "COURIER",
+              "POSTAL_SERVICE",
+              "PICKUP"
+            ],
+            "type": "string"
+          },
+          "deliveryFeeMinor": {
+            "type": "number"
+          },
+          "totalMinor": {
+            "type": "number"
+          },
+          "shippingAddress": {
+            "type": "object"
+          },
+          "promotionId": {
+            "type": "string",
+            "nullable": true
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderItemView"
+            }
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "customerId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "status",
+          "cancellable",
+          "subtotalMinor",
+          "discountMinor",
+          "deliveryMethod",
+          "deliveryFeeMinor",
+          "totalMinor",
+          "shippingAddress",
+          "promotionId",
+          "items",
+          "createdAt",
+          "customerId"
         ]
       },
       "ChangeOrderStatusRequestDto": {
