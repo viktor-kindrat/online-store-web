@@ -1,6 +1,5 @@
 'use client';
 
-import DOMPurify from 'isomorphic-dompurify';
 import { Ban, Check, ChevronRight, ShoppingCart } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
@@ -16,6 +15,7 @@ import type {
   ProductDetail as ProductDetailModel,
 } from '@/lib/api/types';
 import { mediaUrl } from '@/lib/utils/media';
+import { sanitizeRichText } from '@/lib/utils/rich-text';
 import { formatMinor } from '@/lib/utils/money';
 
 const ADDED_FEEDBACK_MS = 2000;
@@ -173,7 +173,7 @@ export function ProductDetail() {
   }, [hasProduct]);
 
   const sanitizedDescription = useMemo(
-    () => (product ? DOMPurify.sanitize(product.description) : ''),
+    () => (product ? sanitizeRichText(product.description) : ''),
     [product],
   );
 
