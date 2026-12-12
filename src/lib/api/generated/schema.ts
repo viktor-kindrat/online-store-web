@@ -4,22 +4,6 @@
  */
 
 export interface paths {
-    "/api/v1": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["AppController_getHello_v1"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -210,6 +194,22 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["AddressesController_update_v1"];
+        trace?: never;
+    };
+    "/api/v1/admin/customers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AdminCustomersController_list_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/admin/customers/{id}": {
@@ -644,6 +644,38 @@ export interface paths {
         patch: operations["AdminOrdersController_changeStatus_v1"];
         trace?: never;
     };
+    "/api/v1/admin/delivery-methods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AdminDeliveryMethodsController_list_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/delivery-methods/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["AdminDeliveryMethodsController_update_v1"];
+        trace?: never;
+    };
     "/api/v1/orders/{orderId}/payments": {
         parameters: {
             query?: never;
@@ -824,6 +856,7 @@ export interface components {
             /** Format: email */
             email: string;
             code: string;
+            password?: string;
         };
         CustomerProfileView: {
             id: string;
@@ -851,9 +884,18 @@ export interface components {
         CustomerDetailsView: {
             userId: string;
             email: string;
+            emailVerified: boolean;
+            registeredAt: string;
             firstName: string | null;
             lastName: string | null;
             phone: string | null;
+        };
+        CustomerListResponse: {
+            items: components["schemas"]["CustomerDetailsView"][];
+            total: number;
+            page: number;
+            limit: number;
+            totalPages: number;
         };
         ProductView: {
             id: string;
@@ -1033,6 +1075,13 @@ export interface components {
             items: components["schemas"]["OrderItemView"][];
             createdAt: string;
         };
+        OrderListResponse: {
+            items: components["schemas"]["OrderView"][];
+            total: number;
+            page: number;
+            limit: number;
+            totalPages: number;
+        };
         OrderLimitsView: {
             maxSubtotalMinor: number;
         };
@@ -1082,9 +1131,20 @@ export interface components {
             createdAt: string;
             customerId: string;
         };
+        AdminOrderListResponse: {
+            items: components["schemas"]["AdminOrderView"][];
+            total: number;
+            page: number;
+            limit: number;
+            totalPages: number;
+        };
         ChangeOrderStatusRequestDto: {
             /** @enum {string} */
             status: "PENDING_PAYMENT" | "PAID" | "PROCESSING" | "SHIPPED" | "DELIVERED" | "CANCELLED";
+        };
+        UpdateDeliveryMethodRequestDto: {
+            name?: string;
+            feeMinor?: number;
         };
         PaymentInitiatedView: {
             paymentId: string;
@@ -1142,25 +1202,6 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    AppController_getHello_v1: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": string;
-                };
-            };
-        };
-    };
     HealthController_check_v1: {
         parameters: {
             query?: never;
@@ -1527,6 +1568,29 @@ export interface operations {
             };
         };
     };
+    AdminCustomersController_list_v1: {
+        parameters: {
+            query: {
+                search?: string;
+                page: number;
+                limit: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerListResponse"];
+                };
+            };
+        };
+    };
     AdminCustomersController_get_v1: {
         parameters: {
             query?: never;
@@ -1550,11 +1614,13 @@ export interface operations {
     };
     ProductsController_list_v1: {
         parameters: {
-            query?: {
+            query: {
                 categoryId?: string;
                 search?: string;
                 sortBy?: "name" | "price";
                 sortOrder?: "asc" | "desc";
+                page: number;
+                limit: number;
             };
             header?: never;
             path?: never;
@@ -1673,11 +1739,13 @@ export interface operations {
     };
     AdminProductsController_list_v1: {
         parameters: {
-            query?: {
+            query: {
                 categoryId?: string;
                 search?: string;
                 sortBy?: "name" | "price";
                 sortOrder?: "asc" | "desc";
+                page: number;
+                limit: number;
             };
             header?: never;
             path?: never;
@@ -1689,7 +1757,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ProductListResponse"];
+                };
             };
         };
     };
@@ -1871,7 +1941,9 @@ export interface operations {
     };
     AdminInventoryController_list_v1: {
         parameters: {
-            query?: never;
+            query?: {
+                productId?: string[];
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -2066,7 +2138,10 @@ export interface operations {
     };
     OrdersController_list_v1: {
         parameters: {
-            query?: never;
+            query: {
+                page: number;
+                limit: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -2078,7 +2153,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["OrderView"][];
+                    "application/json": components["schemas"]["OrderListResponse"];
                 };
             };
         };
@@ -2190,7 +2265,12 @@ export interface operations {
     };
     AdminOrdersController_list_v1: {
         parameters: {
-            query?: never;
+            query: {
+                page: number;
+                limit: number;
+                status?: "PENDING_PAYMENT" | "PAID" | "PROCESSING" | "SHIPPED" | "DELIVERED" | "CANCELLED";
+                customerId?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -2202,7 +2282,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AdminOrderView"][];
+                    "application/json": components["schemas"]["AdminOrderListResponse"];
                 };
             };
         };
@@ -2228,6 +2308,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrderView"];
+                };
+            };
+        };
+    };
+    AdminDeliveryMethodsController_list_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryMethodView"][];
+                };
+            };
+        };
+    };
+    AdminDeliveryMethodsController_update_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: "COURIER" | "POSTAL_SERVICE" | "PICKUP";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateDeliveryMethodRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryMethodView"];
                 };
             };
         };
@@ -2340,7 +2464,10 @@ export interface operations {
     };
     AdminReportsController_salesByCategory_v1: {
         parameters: {
-            query?: never;
+            query?: {
+                from?: string;
+                to?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -2360,6 +2487,8 @@ export interface operations {
     AdminReportsController_topProducts_v1: {
         parameters: {
             query?: {
+                from?: string;
+                to?: string;
                 limit?: number;
             };
             header?: never;

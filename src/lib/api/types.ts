@@ -1,62 +1,6 @@
-export type ProductStatus = 'DRAFT' | 'ACTIVE' | 'ARCHIVED';
+import type { components } from './generated/schema';
 
-export type OrderStatus =
-  | 'PENDING_PAYMENT'
-  | 'PAID'
-  | 'PROCESSING'
-  | 'SHIPPED'
-  | 'DELIVERED'
-  | 'CANCELLED';
-
-export type DeliveryMethodCode = 'COURIER' | 'POSTAL_SERVICE' | 'PICKUP';
-
-export interface UserView {
-  id: string;
-  email: string;
-  role: 'CUSTOMER' | 'ADMIN';
-  emailVerified: boolean;
-}
-
-export interface PendingEmailVerificationView {
-  email: string;
-  codeExpiresAt: string;
-  resendAvailableAt: string;
-}
-
-export interface Category {
-  id: string;
-  name: string;
-  slug: string;
-}
-
-export interface Product {
-  id: string;
-  categoryId: string;
-  name: string;
-  description: string;
-  priceMinor: number;
-  maxPerOrder: number;
-  status: ProductStatus;
-  primaryImageUrl: string | null;
-}
-
-export interface ProductImageView {
-  id: string;
-  productId: string;
-  url: string;
-  sortOrder: number;
-}
-
-export interface ProductAttributeView {
-  name: string;
-  value: string;
-}
-
-export interface ProductDetail extends Product {
-  images: ProductImageView[];
-  attributes: ProductAttributeView[];
-  availableQuantity: number;
-}
+type Schemas = components['schemas'];
 
 export interface Paginated<TItem> {
   items: TItem[];
@@ -66,137 +10,54 @@ export interface Paginated<TItem> {
   totalPages: number;
 }
 
-export interface CartItemView {
-  id: string;
-  productId: string;
-  name: string;
-  unitPriceMinor: number;
-  quantity: number;
-  lineTotalMinor: number;
-}
+export type UserView = Schemas['UserView'];
+export type PendingEmailVerificationView = Schemas['PendingEmailVerificationView'];
 
-export interface CartView {
-  id: string;
-  items: CartItemView[];
-  subtotalMinor: number;
-}
+export type Category = Schemas['CategoryView'];
+export type Product = Schemas['ProductView'];
+export type ProductStatus = Product['status'];
+export type ProductImageView = Schemas['ProductImageView'];
+export type ProductAttributeView = Schemas['ProductAttributeView'];
+export type ProductDetail = Schemas['ProductDetailView'];
+export type ProductList = Schemas['ProductListResponse'];
+export type MediaAssetView = Schemas['MediaAssetView'];
 
-export interface OrderLimits {
-  maxSubtotalMinor: number;
-}
+export type CartItemView = Schemas['CartItemView'];
+export type CartView = Schemas['CartView'];
 
-export interface DeliveryMethod {
-  code: DeliveryMethodCode;
-  name: string;
-  feeMinor: number;
-}
+export type OrderLimits = Schemas['OrderLimitsView'];
+export type DeliveryMethod = Schemas['DeliveryMethodView'];
+export type DeliveryMethodCode = DeliveryMethod['code'];
+export type DeliveryMethodUpdate = Schemas['UpdateDeliveryMethodRequestDto'];
+export type QuoteLineView = Schemas['QuoteLineView'];
+export type QuoteView = Schemas['QuoteView'];
 
-export interface QuoteLineView {
-  productId: string;
-  name: string;
-  unitPriceMinor: number;
-  quantity: number;
-  availableQuantity: number;
-  lineTotalMinor: number;
-}
+export type ShippingAddress = Schemas['ShippingAddressDto'];
+export type OrderItemView = Schemas['OrderItemView'];
+export type OrderStatus = Schemas['OrderView']['status'];
+export type OrderView = Omit<Schemas['OrderView'], 'shippingAddress'> & {
+  shippingAddress: ShippingAddress;
+};
+export type AdminOrderView = Omit<Schemas['AdminOrderView'], 'shippingAddress'> & {
+  shippingAddress: ShippingAddress;
+};
+export type OrderList = Paginated<OrderView>;
+export type AdminOrderList = Paginated<AdminOrderView>;
+export type OrderCancellationView = Schemas['OrderCancellationView'];
 
-export interface QuoteView {
-  items: QuoteLineView[];
-  subtotalMinor: number;
-  discountMinor: number;
-  deliveryMethod: DeliveryMethodCode;
-  deliveryFeeMinor: number;
-  totalMinor: number;
-}
-
-export interface OrderItemView {
-  productId: string;
-  productName: string;
-  unitPriceMinor: number;
-  quantity: number;
-  lineTotalMinor: number;
-  imageUrl: string | null;
-}
-
-export interface OrderView {
-  id: string;
-  number: string;
-  status: OrderStatus;
-  cancellable: boolean;
-  subtotalMinor: number;
-  discountMinor: number;
-  deliveryMethod: DeliveryMethodCode;
-  deliveryFeeMinor: number;
-  totalMinor: number;
-  shippingAddress: { city: string; street: string; postalCode: string };
-  items: OrderItemView[];
-  createdAt: string;
-}
-
-export interface AdminOrderView extends OrderView {
-  customerId: string;
-}
-
-export interface CustomerDetailsView {
-  userId: string;
-  email: string;
-  firstName: string | null;
-  lastName: string | null;
-  phone: string | null;
-}
-
-export interface OrderCancellationView {
-  orderId: string;
-  status: 'CANCELLED';
-  refundedMinor: number;
-}
+export type CustomerDetailsView = Schemas['CustomerDetailsView'];
+export type CustomerList = Schemas['CustomerListResponse'];
 
 export type PaymentFormFieldValue = string | number | Array<string | number>;
-
-export interface PaymentInitiatedView {
-  paymentId: string;
-  providerReference: string;
-  redirectUrl: string;
-  method?: 'GET' | 'POST';
+export type PaymentInitiatedView = Omit<Schemas['PaymentInitiatedView'], 'formFields'> & {
   formFields?: Record<string, PaymentFormFieldValue>;
-}
+};
 
-export type DiscountType = 'PERCENTAGE' | 'FIXED_AMOUNT';
+export type Promotion = Schemas['PromotionView'];
+export type DiscountType = Promotion['discountType'];
 
-export interface Promotion {
-  id: string;
-  code: string;
-  discountType: DiscountType;
-  value: number;
-  minOrderMinor: number;
-  expiresAt: string;
-  usageLimit: number;
-}
+export type StockBalanceView = Schemas['StockBalanceView'];
 
-export interface StockBalanceView {
-  productId: string;
-  onHand: number;
-  reserved: number;
-  available: number;
-}
-
-export interface RevenueReport {
-  from: string;
-  to: string;
-  totalMinor: number;
-  orderCount: number;
-}
-
-export interface SalesByCategoryRow {
-  categoryId: string;
-  categoryName: string;
-  unitsSold: number;
-  revenueMinor: number;
-}
-
-export interface TopProductRow {
-  productId: string;
-  productName: string;
-  unitsSold: number;
-  revenueMinor: number;
-}
+export type RevenueReport = Schemas['RevenueReportView'];
+export type SalesByCategoryRow = Schemas['SalesByCategoryView'];
+export type TopProductRow = Schemas['TopProductView'];
