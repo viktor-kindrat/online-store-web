@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { useIsClient } from '@/lib/hooks/use-is-client';
 
 export type ModalSize = 'sm' | 'md';
 
@@ -31,12 +32,7 @@ export function Modal({
   children,
   footer,
 }: ModalProps): ReactNode {
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setMounted(true);
-  }, []);
+  const mounted = useIsClient();
 
   useEffect(() => {
     if (!open) {

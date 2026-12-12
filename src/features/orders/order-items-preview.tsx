@@ -1,4 +1,5 @@
 import { ImageOff } from 'lucide-react';
+import Image from 'next/image';
 import Link from 'next/link';
 import type { OrderItemView } from '@/lib/api/types';
 import { mediaUrl } from '@/lib/utils/media';
@@ -14,8 +15,14 @@ function OrderItemThumbnail({ item }: { item: OrderItemView }) {
       className="relative block size-14 shrink-0 overflow-hidden rounded-control border border-border bg-surface-muted"
     >
       {src ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={src} alt={item.productName} className="h-full w-full object-cover" />
+        <Image
+          src={src}
+          alt={item.productName}
+          fill
+          unoptimized
+          sizes="56px"
+          className="object-cover"
+        />
       ) : (
         <span className="flex h-full w-full items-center justify-center text-muted">
           <ImageOff className="size-4" aria-hidden />

@@ -11,6 +11,7 @@ import {
   UserPlus,
   X,
 } from 'lucide-react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -19,6 +20,8 @@ import { useSession } from '@/features/auth/session';
 import { useCart } from '@/features/cart/cart-store';
 import { ThemeToggle } from '@/components/theme/theme-toggle';
 import { useToast } from '@/components/ui/toast';
+
+const LOGO_SIZE = 36;
 
 const NAV_LINK =
   'flex min-h-10 items-center gap-1.5 rounded-control px-2 transition-colors hover:bg-surface-muted';
@@ -83,8 +86,15 @@ export function SiteHeader() {
           aria-label="M&H — на головну"
           className="mr-2 flex shrink-0 items-center"
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo.png" alt="" className="h-9 w-auto" />
+          <Image
+            src="/logo.png"
+            alt=""
+            width={LOGO_SIZE}
+            height={LOGO_SIZE}
+            unoptimized
+            preload
+            className="h-9 w-auto"
+          />
         </Link>
 
         <div className="hidden flex-1 items-center gap-1 text-sm md:flex">

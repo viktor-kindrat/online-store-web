@@ -13,6 +13,7 @@ import {
 } from 'react';
 import Link from 'next/link';
 import { createPortal } from 'react-dom';
+import { useIsClient } from '@/lib/hooks/use-is-client';
 import { errorMessage } from '@/lib/utils/errors';
 
 type ToastVariant = 'success' | 'error';
@@ -50,13 +51,8 @@ const TOAST_DURATION = 4000;
 
 export function ToastProvider({ children }: { children: ReactNode }): ReactNode {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
-  const [mounted, setMounted] = useState(false);
+  const mounted = useIsClient();
   const nextId = useRef(0);
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setMounted(true);
-  }, []);
 
   const dismiss = useCallback((id: number): void => {
     setToasts((current) => current.filter((toast) => toast.id !== id));

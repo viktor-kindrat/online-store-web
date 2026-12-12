@@ -1,6 +1,7 @@
 'use client';
 
 import { ArrowLeft, ArrowRight, ImageOff, ShoppingBag, Trash2 } from 'lucide-react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { Button, buttonClasses } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -65,11 +66,10 @@ export function CartView() {
                   href={href}
                   tabIndex={-1}
                   aria-hidden
-                  className="size-20 shrink-0 overflow-hidden rounded-control border border-border bg-surface-muted"
+                  className="relative size-20 shrink-0 overflow-hidden rounded-control border border-border bg-surface-muted"
                 >
                   {src ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={src} alt="" className="h-full w-full object-cover" />
+                    <Image src={src} alt="" fill unoptimized sizes="80px" className="object-cover" />
                   ) : (
                     <span className="flex h-full w-full items-center justify-center text-muted">
                       <ImageOff className="size-5" aria-hidden />

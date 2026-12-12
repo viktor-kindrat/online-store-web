@@ -2,6 +2,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { CheckCircle2, CreditCard, Lock } from 'lucide-react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
@@ -97,10 +98,9 @@ function CheckoutSummary({
           const src = mediaUrl(line.imageUrl);
           return (
             <li key={line.productId} className="flex items-center gap-3 text-sm">
-              <span className="size-12 shrink-0 overflow-hidden rounded-control border border-border bg-surface-muted">
+              <span className="relative size-12 shrink-0 overflow-hidden rounded-control border border-border bg-surface-muted">
                 {src ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={src} alt="" className="h-full w-full object-cover" />
+                  <Image src={src} alt="" fill unoptimized sizes="48px" className="object-cover" />
                 ) : null}
               </span>
               <span className="min-w-0 flex-1">

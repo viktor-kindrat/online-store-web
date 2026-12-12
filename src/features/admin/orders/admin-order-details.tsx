@@ -1,4 +1,5 @@
 import { ImageOff } from 'lucide-react';
+import Image from 'next/image';
 import Link from 'next/link';
 import type { AdminOrderView, OrderItemView } from '@/lib/api/types';
 import { deliveryMethodLabel } from '@/lib/utils/labels';
@@ -16,10 +17,9 @@ function OrderItemRow({ item }: { item: OrderItemView }) {
   const src = mediaUrl(item.imageUrl);
   return (
     <li className="flex items-center gap-3 py-2.5">
-      <span className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-control border border-border bg-surface-muted text-muted">
+      <span className="relative flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-control border border-border bg-surface-muted text-muted">
         {src ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={src} alt="" className="h-full w-full object-cover" />
+          <Image src={src} alt="" fill unoptimized sizes="48px" className="object-cover" />
         ) : (
           <ImageOff className="size-4" aria-hidden />
         )}
