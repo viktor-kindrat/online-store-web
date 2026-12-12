@@ -26,7 +26,7 @@ export function OrdersView() {
       })
       .catch((cause: unknown) => {
         if (cause instanceof ApiError && cause.status === 401) {
-          router.push('/login');
+          router.push('/login?next=/orders');
           return;
         }
         if (active) {

@@ -1,11 +1,13 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { PasswordInput } from '@/components/ui/password-input';
 import { useToast } from '@/components/ui/toast';
 import { api } from '@/lib/api/client';
 import { useSession } from '@/features/auth/session';
@@ -24,13 +26,26 @@ const credentialsSchema = z.object({
 
 type Credentials = z.infer<typeof credentialsSchema>;
 
+function safeNextPath(value: string | null): string {
+  if (!value || !value.startsWith('/') || value.startsWith('//')) {
+    return '/';
+  }
+  return value;
+}
+
 interface AuthFormProps {
   mode: 'login' | 'register';
 }
 
 export function AuthForm({ mode }: AuthFormProps) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const toast = useToast();
+  const isLogin = mode === 'login';
+  const next = safeNextPath(searchParams.get('next'));
+  const otherPath = isLogin ? '/register' : '/login';
+  const otherHref =
+    next === '/' ? otherPath : `${otherPath}?next=${encodeURIComponent(next)}`;
   const { refresh } = useSession();
   const {
     register,
@@ -40,24 +55,32 @@ export function AuthForm({ mode }: AuthFormProps) {
 
   async function onSubmit(values: Credentials): Promise<void> {
     const ok = await toast.run(() => api.post<UserView>(`/auth/${mode}`, values), {
-      success: mode === 'login' ? 'Вітаємо знову!' : 'Акаунт створено',
-      error: 'Неочікувана помилка',
+      success: isLogin ? 'Вітаємо знову!' : 'Акаунт створено',
+      error: isLogin ? 'Не вдалося увійти' : 'Не вдалося створити акаунт',
     });
     if (ok) {
       await refresh();
-      router.push('/');
+      router.push(next);
       router.refresh();
     }
   }
 
   return (
     <form
+      noValidate
       onSubmit={(event) => void handleSubmit(onSubmit)(event)}
-      className="mx-auto flex max-w-sm flex-col gap-4"
+      className="mx-auto flex w-full max-w-sm flex-col gap-4 rounded-2xl border border-border bg-surface p-6 shadow-[var(--shadow-1)] sm:p-8"
     >
-      <h1 className="font-display text-2xl font-semibold tracking-tight">
-        {mode === 'login' ? 'Вхід' : 'Реєстрація'}
-      </h1>
+      <div className="flex flex-col gap-1">
+        <h1 className="font-display text-2xl font-semibold tracking-tight">
+          {isLogin ? 'Вхід' : 'Реєстрація'}
+        </h1>
+        <p className="text-sm text-muted">
+          {isLogin
+            ? 'Увійдіть, щоб оформлювати замовлення та бачити їхню історію.'
+            : 'Створіть акаунт, щоб оформлювати замовлення та відстежувати їх.'}
+        </p>
+      </div>
       <label className="flex flex-col gap-1 text-sm">
         Email
         <Input
@@ -69,30 +92,43 @@ export function AuthForm({ mode }: AuthFormProps) {
           {...register('email')}
         />
         {errors.email ? (
-          <span id="auth-email-error" className="text-danger">
+          <span id="auth-email-error" className="text-danger-text">
             {errors.email.message}
           </span>
         ) : null}
       </label>
       <label className="flex flex-col gap-1 text-sm">
         Пароль
-        <Input
-          type="password"
-          autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+        <PasswordInput
+          autoComplete={isLogin ? 'current-password' : 'new-password'}
           maxLength={100}
           aria-invalid={errors.password ? true : undefined}
           aria-describedby={errors.password ? 'auth-password-error' : undefined}
           {...register('password')}
         />
         {errors.password ? (
-          <span id="auth-password-error" className="text-danger">
+          <span id="auth-password-error" className="text-danger-text">
             {errors.password.message}
           </span>
+        ) : !isLogin ? (
+          <span className="text-muted">Щонайменше 8 символів</span>
         ) : null}
       </label>
-      <Button variant="primary" type="submit" disabled={isSubmitting}>
-        {mode === 'login' ? 'Увійти' : 'Створити акаунт'}
+      <Button variant="primary" size="lg" type="submit" disabled={isSubmitting}>
+        {isSubmitting
+          ? isLogin
+            ? 'Вхід…'
+            : 'Створення…'
+          : isLogin
+            ? 'Увійти'
+            : 'Створити акаунт'}
       </Button>
+      <p className="text-center text-sm text-muted">
+        {isLogin ? 'Ще немає акаунта?' : 'Вже маєте акаунт?'}{' '}
+        <Link href={otherHref} className="font-medium text-foreground underline underline-offset-2">
+          {isLogin ? 'Зареєструватися' : 'Увійти'}
+        </Link>
+      </p>
     </form>
   );
 }

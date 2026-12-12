@@ -1,17 +1,18 @@
 'use client';
 
-import { CheckCircle2, CreditCard } from 'lucide-react';
+import { CheckCircle2, CreditCard, Lock } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { PasswordInput } from '@/components/ui/password-input';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/toast';
 import { api, ApiError } from '@/lib/api/client';
 import { useSession } from '@/features/auth/session';
-import { useCart } from '@/features/cart/cart-store';
+import { useCart, type CartLine } from '@/features/cart/cart-store';
 import type {
   DeliveryMethod,
   DeliveryMethodCode,
@@ -19,6 +20,7 @@ import type {
   PaymentInitiatedView,
 } from '@/lib/api/types';
 import { formatMinor } from '@/lib/utils/money';
+import { mediaUrl } from '@/lib/utils/media';
 import { deliveryMethodLabel, orderStatusLabel } from '@/lib/utils/labels';
 
 type AuthMode = 'login' | 'register';
@@ -43,6 +45,71 @@ function submitWayForPay(payment: PaymentInitiatedView): void {
   document.body.appendChild(form);
   form.submit();
 }
+
+function CheckoutSummary({
+  lines,
+  subtotalMinor,
+  deliveryFeeMinor,
+}: {
+  lines: CartLine[];
+  subtotalMinor: number;
+  deliveryFeeMinor: number | null;
+}) {
+  const totalMinor = subtotalMinor + (deliveryFeeMinor ?? 0);
+  return (
+    <aside
+      aria-label="Ваше замовлення"
+      className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-5 shadow-[var(--shadow-1)] lg:sticky lg:top-24"
+    >
+      <h2 className="text-lg font-semibold">Ваше замовлення</h2>
+      <ul className="flex flex-col gap-3">
+        {lines.map((line) => {
+          const src = mediaUrl(line.imageUrl);
+          return (
+            <li key={line.productId} className="flex items-center gap-3 text-sm">
+              <span className="size-12 shrink-0 overflow-hidden rounded-control border border-border bg-surface-muted">
+                {src ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={src} alt="" className="h-full w-full object-cover" />
+                ) : null}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="line-clamp-2">{line.name}</span>
+                <span className="text-muted tabular-nums">× {line.quantity}</span>
+              </span>
+              <span className="font-medium tabular-nums">
+                {formatMinor(line.unitPriceMinor * line.quantity)}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      <dl className="flex flex-col gap-2 border-t border-border pt-3 text-sm">
+        <div className="flex justify-between gap-4">
+          <dt className="text-muted">Товари</dt>
+          <dd className="tabular-nums">{formatMinor(subtotalMinor)}</dd>
+        </div>
+        <div className="flex justify-between gap-4">
+          <dt className="text-muted">Доставка</dt>
+          <dd className="tabular-nums">
+            {deliveryFeeMinor === null
+              ? 'обирається далі'
+              : deliveryFeeMinor === 0
+                ? 'безкоштовно'
+                : formatMinor(deliveryFeeMinor)}
+          </dd>
+        </div>
+        <div className="mt-1 flex justify-between gap-4 border-t border-border pt-3 text-base">
+          <dt className="font-semibold">Разом</dt>
+          <dd className="font-semibold tabular-nums">{formatMinor(totalMinor)}</dd>
+        </div>
+      </dl>
+    </aside>
+  );
+}
+
+const CHECKOUT_GRID =
+  'grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start';
 
 export function CheckoutView() {
   const { user, loading, refresh } = useSession();
@@ -213,108 +280,146 @@ export function CheckoutView() {
     );
   }
 
+  const selectedMethod = methods.find((method) => method.code === deliveryMethod);
+
   if (!user) {
     return (
-      <section className="flex max-w-md flex-col gap-4">
-        <p className="text-sm text-muted">
-          Створіть обліковий запис або увійдіть, щоб завершити замовлення.
-        </p>
-        <SegmentedControl
-          ariaLabel="Створити акаунт або увійти"
-          value={authMode}
-          onChange={setAuthMode}
-          options={[
-            { value: 'register', label: 'Створити акаунт' },
-            { value: 'login', label: 'Увійти' },
-          ]}
-        />
-        <Input
-          type="email"
-          autoComplete="email"
-          placeholder="Email"
-          value={authEmail}
-          maxLength={254}
-          onChange={(event) => setAuthEmail(event.target.value)}
-        />
-        <Input
-          type="password"
-          autoComplete={
-            authMode === 'login' ? 'current-password' : 'new-password'
-          }
-          placeholder="Пароль"
-          value={authPassword}
-          maxLength={100}
-          onChange={(event) => setAuthPassword(event.target.value)}
-        />
-        <Button
-          variant="primary"
-          disabled={authSubmitting}
-          onClick={() => void authenticate()}
+      <div className={CHECKOUT_GRID}>
+        <form
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault();
+            void authenticate();
+          }}
+          className="flex max-w-md flex-col gap-4"
         >
-          {authMode === 'login'
-            ? 'Увійти та продовжити'
-            : 'Створити акаунт та продовжити'}
-        </Button>
-      </section>
+          <div className="flex flex-col gap-1">
+            <h2 className="text-lg font-semibold">Крок 1 з 2 · Акаунт</h2>
+            <p className="text-sm text-muted">
+              Створіть акаунт або увійдіть, щоб завершити замовлення. Кошик збережеться.
+            </p>
+          </div>
+          <SegmentedControl
+            ariaLabel="Створити акаунт або увійти"
+            value={authMode}
+            onChange={setAuthMode}
+            options={[
+              { value: 'register', label: 'Створити акаунт' },
+              { value: 'login', label: 'Увійти' },
+            ]}
+          />
+          <label className="flex flex-col gap-1 text-sm">
+            Email
+            <Input
+              type="email"
+              autoComplete="email"
+              value={authEmail}
+              maxLength={254}
+              onChange={(event) => setAuthEmail(event.target.value)}
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
+            Пароль
+            <PasswordInput
+              autoComplete={
+                authMode === 'login' ? 'current-password' : 'new-password'
+              }
+              value={authPassword}
+              maxLength={100}
+              onChange={(event) => setAuthPassword(event.target.value)}
+            />
+            {authMode === 'register' ? (
+              <span className="text-muted">Щонайменше 8 символів</span>
+            ) : null}
+          </label>
+          <Button variant="primary" size="lg" type="submit" disabled={authSubmitting}>
+            {authMode === 'login'
+              ? 'Увійти та продовжити'
+              : 'Створити акаунт та продовжити'}
+          </Button>
+        </form>
+        <CheckoutSummary
+          lines={lines}
+          subtotalMinor={subtotalMinor}
+          deliveryFeeMinor={null}
+        />
+      </div>
     );
   }
 
   return (
-    <section className="flex max-w-md flex-col gap-4">
-      <p className="text-sm text-muted">Ви увійшли як {user.email}</p>
-      <label className="flex flex-col gap-1 text-sm">
-        Спосіб доставки
-        <Select
-          fullWidth
-          value={deliveryMethod}
-          onChange={(event) =>
-            setDeliveryMethod(event.target.value as DeliveryMethodCode)
-          }
-        >
-          {methods.map((method) => (
-            <option key={method.code} value={method.code}>
-              {deliveryMethodLabel(method.code)} ({formatMinor(method.feeMinor)})
-            </option>
-          ))}
-        </Select>
-      </label>
-      <label className="flex flex-col gap-1 text-sm">
-        Місто
-        <Input
-          placeholder="Місто"
-          value={city}
-          maxLength={200}
-          onChange={(event) => setCity(event.target.value)}
-        />
-      </label>
-      <label className="flex flex-col gap-1 text-sm">
-        Вулиця
-        <Input
-          placeholder="Вулиця"
-          value={street}
-          maxLength={200}
-          onChange={(event) => setStreet(event.target.value)}
-        />
-      </label>
-      <label className="flex flex-col gap-1 text-sm">
-        Поштовий індекс
-        <Input
-          placeholder="Поштовий індекс"
-          value={postalCode}
-          maxLength={20}
-          onChange={(event) => setPostalCode(event.target.value)}
-        />
-      </label>
-      <div className="flex items-center justify-between text-sm">
-        <span className="text-muted">Разом</span>
-        <span className="font-semibold tabular-nums">
-          {formatMinor(subtotalMinor)}
-        </span>
-      </div>
-      <Button variant="primary" disabled={placing} onClick={() => void placeOrder()}>
-        <CheckCircle2 className="size-4" aria-hidden />
-        {placing ? 'Оформлення…' : 'Оформити замовлення'}
-      </Button>
-    </section>
+    <div className={CHECKOUT_GRID}>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          void placeOrder();
+        }}
+        className="flex max-w-md flex-col gap-4"
+      >
+        <div className="flex flex-col gap-1">
+          <h2 className="text-lg font-semibold">Доставка</h2>
+          <p className="text-sm text-muted">Ви увійшли як {user.email}</p>
+        </div>
+        <label className="flex flex-col gap-1 text-sm">
+          Спосіб доставки
+          <Select
+            fullWidth
+            value={deliveryMethod}
+            onChange={(event) =>
+              setDeliveryMethod(event.target.value as DeliveryMethodCode)
+            }
+          >
+            {methods.map((method) => (
+              <option key={method.code} value={method.code}>
+                {deliveryMethodLabel(method.code)} ({formatMinor(method.feeMinor)})
+              </option>
+            ))}
+          </Select>
+        </label>
+        <label className="flex flex-col gap-1 text-sm">
+          Місто
+          <Input
+            autoComplete="address-level2"
+            required
+            value={city}
+            maxLength={200}
+            onChange={(event) => setCity(event.target.value)}
+          />
+        </label>
+        <label className="flex flex-col gap-1 text-sm">
+          Вулиця
+          <Input
+            autoComplete="street-address"
+            required
+            value={street}
+            maxLength={200}
+            onChange={(event) => setStreet(event.target.value)}
+          />
+        </label>
+        <label className="flex flex-col gap-1 text-sm">
+          Поштовий індекс
+          <Input
+            autoComplete="postal-code"
+            required
+            value={postalCode}
+            maxLength={20}
+            onChange={(event) => setPostalCode(event.target.value)}
+          />
+        </label>
+        <Button variant="primary" size="lg" type="submit" disabled={placing}>
+          <CheckCircle2 className="size-4" aria-hidden />
+          {placing ? 'Оформлення…' : 'Підтвердити замовлення'}
+        </Button>
+        <p className="inline-flex items-center gap-1.5 text-xs text-muted">
+          <Lock className="size-3.5" aria-hidden />
+          Оплата відбувається на захищеній сторінці платіжного сервісу.
+        </p>
+      </form>
+      <CheckoutSummary
+        lines={lines}
+        subtotalMinor={subtotalMinor}
+        deliveryFeeMinor={selectedMethod ? selectedMethod.feeMinor : null}
+      />
+    </div>
   );
 }
