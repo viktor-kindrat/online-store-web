@@ -1,9 +1,12 @@
 'use client';
 
+import { zodResolver } from '@hookform/resolvers/zod';
 import { CheckCircle2, CreditCard, Lock } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
+import { FormField } from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -20,6 +23,12 @@ import { UnverifiedEmailNotice } from '@/features/auth/email-verification/unveri
 import { useSession } from '@/features/auth/session';
 import { useCart, type CartLine } from '@/features/cart/cart-store';
 import { CheckoutAccountStep } from '@/features/checkout/checkout-account-step';
+import {
+  DELIVERY_FIELD_LIMITS,
+  deliverySchema,
+  EMPTY_DELIVERY,
+  type DeliveryFormValues,
+} from '@/features/checkout/delivery-schema';
 import { OrderLimitNotice } from '@/features/cart/order-limit-notice';
 import {
   exceedsSubtotalLimit,
@@ -36,7 +45,6 @@ import {
 } from '@/features/payments/use-order-payment';
 import type {
   DeliveryMethod,
-  DeliveryMethodCode,
   OrderView,
   PaymentInitiatedView,
   QuoteView,
@@ -151,15 +159,20 @@ export function CheckoutView() {
   const overLimit = exceedsSubtotalLimit(subtotalMinor, limits);
 
   const [methods, setMethods] = useState<DeliveryMethod[]>([]);
-  const [deliveryMethod, setDeliveryMethod] =
-    useState<DeliveryMethodCode>('COURIER');
-  const [city, setCity] = useState('');
-  const [street, setStreet] = useState('');
-  const [postalCode, setPostalCode] = useState('');
   const [order, setOrder] = useState<OrderView | null>(null);
   const [payment, setPayment] = useState<PaymentInitiatedView | null>(null);
-  const [placing, setPlacing] = useState(false);
   const orderAttempt = useIdempotencyKey();
+  const {
+    register,
+    handleSubmit,
+    control,
+    formState: { errors, isSubmitting: placing },
+  } = useForm({
+    resolver: zodResolver(deliverySchema),
+    defaultValues: EMPTY_DELIVERY,
+    mode: 'onTouched',
+  });
+  const deliveryMethod = useWatch({ control, name: 'deliveryMethod' });
   const checkoutQuote = useCheckoutQuote(
     lines,
     deliveryMethod,
@@ -185,13 +198,16 @@ export function CheckoutView() {
     };
   }, [toast]);
 
-  async function placeOrder(): Promise<void> {
-    setPlacing(true);
+  async function placeOrder(delivery: DeliveryFormValues): Promise<void> {
     try {
       await checkoutQuote.syncCart(lines);
       const body = {
-        deliveryMethod,
-        shippingAddress: { city, street, postalCode },
+        deliveryMethod: delivery.deliveryMethod,
+        shippingAddress: {
+          city: delivery.city,
+          street: delivery.street,
+          postalCode: delivery.postalCode,
+        },
         ...(checkoutQuote.appliedPromo
           ? { promoCode: checkoutQuote.appliedPromo }
           : {}),
@@ -233,8 +249,6 @@ export function CheckoutView() {
         return;
       }
       toast.reportError(cause, 'Не вдалося оформити замовлення');
-    } finally {
-      setPlacing(false);
     }
   }
 
@@ -335,10 +349,8 @@ export function CheckoutView() {
   return (
     <div className={CHECKOUT_GRID}>
       <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          void placeOrder();
-        }}
+        noValidate
+        onSubmit={(event) => void handleSubmit(placeOrder)(event)}
         className="flex max-w-md flex-col gap-4"
       >
         <div className="flex flex-col gap-1">
@@ -346,52 +358,45 @@ export function CheckoutView() {
           <p className="text-sm text-muted">Ви увійшли як {user.email}</p>
         </div>
         {user.emailVerified ? null : <UnverifiedEmailNotice email={user.email} />}
-        <label className="flex flex-col gap-1 text-sm">
-          Спосіб доставки
-          <Select
-            fullWidth
-            value={deliveryMethod}
-            onChange={(event) =>
-              setDeliveryMethod(event.target.value as DeliveryMethodCode)
-            }
-          >
-            {methods.map((method) => (
-              <option key={method.code} value={method.code}>
-                {deliveryMethodLabel(method.code)} ({formatMinor(method.feeMinor)})
-              </option>
-            ))}
-          </Select>
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          Місто
+        <FormField label="Спосіб доставки" error={errors.deliveryMethod?.message}>
+          <Controller
+            control={control}
+            name="deliveryMethod"
+            render={({ field }) => (
+              <Select fullWidth {...field}>
+                {methods.map((method) => (
+                  <option key={method.code} value={method.code}>
+                    {deliveryMethodLabel(method.code)} ({formatMinor(method.feeMinor)})
+                  </option>
+                ))}
+              </Select>
+            )}
+          />
+        </FormField>
+        <FormField label="Місто" error={errors.city?.message}>
           <Input
             autoComplete="address-level2"
-            required
-            value={city}
-            maxLength={200}
-            onChange={(event) => setCity(event.target.value)}
+            maxLength={DELIVERY_FIELD_LIMITS.city}
+            aria-invalid={errors.city ? true : undefined}
+            {...register('city')}
           />
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          Вулиця
+        </FormField>
+        <FormField label="Вулиця" error={errors.street?.message}>
           <Input
             autoComplete="street-address"
-            required
-            value={street}
-            maxLength={200}
-            onChange={(event) => setStreet(event.target.value)}
+            maxLength={DELIVERY_FIELD_LIMITS.street}
+            aria-invalid={errors.street ? true : undefined}
+            {...register('street')}
           />
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          Поштовий індекс
+        </FormField>
+        <FormField label="Поштовий індекс" error={errors.postalCode?.message}>
           <Input
             autoComplete="postal-code"
-            required
-            value={postalCode}
-            maxLength={20}
-            onChange={(event) => setPostalCode(event.target.value)}
+            maxLength={DELIVERY_FIELD_LIMITS.postalCode}
+            aria-invalid={errors.postalCode ? true : undefined}
+            {...register('postalCode')}
           />
-        </label>
+        </FormField>
         <PromoCodeField
           appliedPromo={checkoutQuote.appliedPromo}
           error={checkoutQuote.promoError}

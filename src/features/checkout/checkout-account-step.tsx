@@ -1,17 +1,28 @@
 'use client';
 
+import { zodResolver } from '@hookform/resolvers/zod';
 import { useState, type ReactNode } from 'react';
+import { useForm } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
+import { FormField } from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
 import { PasswordInput } from '@/components/ui/password-input';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { useToast } from '@/components/ui/toast';
+import {
+  credentialsSchema,
+  EMPTY_CREDENTIALS,
+  MAX_PASSWORD_LENGTH,
+  MIN_PASSWORD_LENGTH,
+  type Credentials,
+} from '@/features/auth/credentials-schema';
 import { registrationErrorMessage } from '@/features/auth/email-verification/verification-errors';
 import { pendingVerificationStore } from '@/features/auth/email-verification/pending-verification-store';
 import { VerificationCodeForm } from '@/features/auth/email-verification/verification-code-form';
 import { useSession } from '@/features/auth/session';
 import { api } from '@/lib/api/client';
 import type { PendingEmailVerificationView } from '@/lib/api/types';
+import { MAX_EMAIL_LENGTH } from '@/lib/validation/fields';
 
 type AuthMode = 'login' | 'register';
 
@@ -28,13 +39,18 @@ export function CheckoutAccountStep(): ReactNode {
   const { refresh } = useSession();
   const toast = useToast();
   const [mode, setMode] = useState<AuthMode>('register');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [submitting, setSubmitting] = useState(false);
   const [pendingEmail, setPendingEmail] = useState<string | null>(null);
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm({
+    resolver: zodResolver(credentialsSchema),
+    defaultValues: EMPTY_CREDENTIALS,
+  });
 
-  async function signIn(): Promise<void> {
-    const ok = await toast.run(() => api.post('/auth/login', { email, password }), {
+  async function signIn(credentials: Credentials): Promise<void> {
+    const ok = await toast.run(() => api.post('/auth/login', credentials), {
       success: 'Вітаємо знову!',
       error: 'Не вдалося увійти',
     });
@@ -43,12 +59,12 @@ export function CheckoutAccountStep(): ReactNode {
     }
   }
 
-  async function signUp(): Promise<void> {
+  async function signUp(credentials: Credentials): Promise<void> {
     try {
-      const pending = await api.post<PendingEmailVerificationView>('/auth/register', {
-        email,
-        password,
-      });
+      const pending = await api.post<PendingEmailVerificationView>(
+        '/auth/register',
+        credentials,
+      );
       pendingVerificationStore.remember(pending);
       setPendingEmail(pending.email);
       toast.success('Акаунт створено — перевірте пошту');
@@ -57,10 +73,8 @@ export function CheckoutAccountStep(): ReactNode {
     }
   }
 
-  async function submit(): Promise<void> {
-    setSubmitting(true);
-    await (mode === 'login' ? signIn() : signUp());
-    setSubmitting(false);
+  async function submit(credentials: Credentials): Promise<void> {
+    await (mode === 'login' ? signIn(credentials) : signUp(credentials));
   }
 
   async function verified(): Promise<void> {
@@ -87,10 +101,7 @@ export function CheckoutAccountStep(): ReactNode {
   return (
     <form
       noValidate
-      onSubmit={(event) => {
-        event.preventDefault();
-        void submit();
-      }}
+      onSubmit={(event) => void handleSubmit(submit)(event)}
       className="flex max-w-md flex-col gap-4"
     >
       <StepHeading
@@ -106,29 +117,28 @@ export function CheckoutAccountStep(): ReactNode {
           { value: 'login', label: 'Увійти' },
         ]}
       />
-      <label className="flex flex-col gap-1 text-sm">
-        Email
+      <FormField label="Email" error={errors.email?.message}>
         <Input
           type="email"
           autoComplete="email"
-          value={email}
-          maxLength={254}
-          onChange={(event) => setEmail(event.target.value)}
+          maxLength={MAX_EMAIL_LENGTH}
+          aria-invalid={errors.email ? true : undefined}
+          {...register('email')}
         />
-      </label>
-      <label className="flex flex-col gap-1 text-sm">
-        Пароль
+      </FormField>
+      <FormField
+        label="Пароль"
+        error={errors.password?.message}
+        hint={mode === 'register' ? `Щонайменше ${MIN_PASSWORD_LENGTH} символів` : null}
+      >
         <PasswordInput
           autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-          value={password}
-          maxLength={100}
-          onChange={(event) => setPassword(event.target.value)}
+          maxLength={MAX_PASSWORD_LENGTH}
+          aria-invalid={errors.password ? true : undefined}
+          {...register('password')}
         />
-        {mode === 'register' ? (
-          <span className="text-muted">Щонайменше 8 символів</span>
-        ) : null}
-      </label>
-      <Button variant="primary" size="lg" type="submit" disabled={submitting}>
+      </FormField>
+      <Button variant="primary" size="lg" type="submit" disabled={isSubmitting}>
         {mode === 'login' ? 'Увійти та продовжити' : 'Створити акаунт та продовжити'}
       </Button>
     </form>
