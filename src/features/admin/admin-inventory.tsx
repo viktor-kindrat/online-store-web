@@ -44,13 +44,11 @@ export function AdminInventory() {
     useAdminProductPage(INVENTORY_PAGE_SIZE);
 
   async function save(productId: string, onHand: number): Promise<void> {
-    const saved = await toast.run(
+    await toast.run(
       () => api.post<void>('/admin/inventory/adjustments', { productId, onHand }),
       { success: 'Залишок оновлено', error: 'Не вдалося оновити залишок' },
     );
-    if (saved) {
-      stock.reload();
-    }
+    stock.reload();
   }
 
   const failure = products.error ?? stock.error;
