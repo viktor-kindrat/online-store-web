@@ -2,15 +2,22 @@
 
 import { ArrowLeft, ArrowRight, ImageOff, ShoppingBag, Trash2 } from 'lucide-react';
 import Link from 'next/link';
-import { buttonClasses } from '@/components/ui/button';
+import { Button, buttonClasses } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
+import {
+  exceedsSubtotalLimit,
+  useOrderLimits,
+} from '@/features/checkout/order-limits';
 import { formatMinor } from '@/lib/utils/money';
 import { mediaUrl } from '@/lib/utils/media';
-import { useCart, MAX_LINE_QUANTITY } from './cart-store';
+import { OrderLimitNotice } from './order-limit-notice';
+import { maxLineQuantity, useCart } from './cart-store';
 
 export function CartView() {
   const { lines, count, subtotalMinor, ready, setQuantity, removeItem } = useCart();
+  const limits = useOrderLimits();
+  const overLimit = exceedsSubtotalLimit(subtotalMinor, limits);
 
   if (!ready) {
     return (
@@ -51,6 +58,7 @@ export function CartView() {
           {lines.map((line) => {
             const src = mediaUrl(line.imageUrl);
             const href = `/products/${line.productId}`;
+            const lineMax = maxLineQuantity(line.maxPerOrder);
             return (
               <li key={line.productId} className="flex gap-4 py-4">
                 <Link
@@ -76,13 +84,18 @@ export function CartView() {
                     <span className="text-sm text-muted tabular-nums">
                       {formatMinor(line.unitPriceMinor)} за шт.
                     </span>
+                    {line.quantity >= lineMax ? (
+                      <span className="text-xs text-muted">
+                        Не більше {lineMax} шт. в одному замовленні
+                      </span>
+                    ) : null}
                   </div>
                   <div className="flex items-center gap-3">
                     <Input
                       type="number"
                       inputMode="numeric"
                       min={1}
-                      max={MAX_LINE_QUANTITY}
+                      max={lineMax}
                       value={line.quantity}
                       aria-label={`Кількість: ${line.name}`}
                       onChange={(event) =>
@@ -136,13 +149,23 @@ export function CartView() {
             <dd className="font-semibold tabular-nums">{formatMinor(subtotalMinor)}</dd>
           </div>
         </dl>
-        <Link
-          href="/checkout"
-          className={buttonClasses({ variant: 'primary', size: 'lg', className: 'w-full' })}
-        >
-          Оформити замовлення
-          <ArrowRight className="size-4" aria-hidden />
-        </Link>
+        {overLimit && limits ? (
+          <OrderLimitNotice maxSubtotalMinor={limits.maxSubtotalMinor} />
+        ) : null}
+        {overLimit ? (
+          <Button variant="primary" size="lg" disabled className="w-full">
+            Оформити замовлення
+            <ArrowRight className="size-4" aria-hidden />
+          </Button>
+        ) : (
+          <Link
+            href="/checkout"
+            className={buttonClasses({ variant: 'primary', size: 'lg', className: 'w-full' })}
+          >
+            Оформити замовлення
+            <ArrowRight className="size-4" aria-hidden />
+          </Link>
+        )}
       </aside>
     </div>
   );

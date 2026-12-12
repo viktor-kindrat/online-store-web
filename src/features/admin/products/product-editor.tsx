@@ -7,7 +7,11 @@ import { useToast } from '@/components/ui/toast';
 import type { Category } from '@/lib/api/types';
 import { mediaUrl } from '@/lib/utils/media';
 import { errorMessage } from '@/lib/utils/errors';
-import { ProductForm, type ProductFormValues } from './product-form';
+import {
+  DEFAULT_MAX_PER_ORDER,
+  ProductForm,
+  type ProductFormValues,
+} from './product-form';
 import { catalogApi } from './products-api';
 import {
   createProductStrategy,
@@ -20,6 +24,7 @@ const EMPTY_VALUES: ProductFormValues = {
   name: '',
   description: '',
   priceMinor: 0,
+  maxPerOrder: DEFAULT_MAX_PER_ORDER,
   status: 'ACTIVE',
   attributes: [],
 };
@@ -69,6 +74,7 @@ export function ProductEditor({ productId }: { productId?: string }): ReactNode 
             name: detail.name,
             description: detail.description,
             priceMinor: detail.priceMinor,
+            maxPerOrder: detail.maxPerOrder,
             status: detail.status,
             attributes: detail.attributes.map((row) => ({
               name: row.name,

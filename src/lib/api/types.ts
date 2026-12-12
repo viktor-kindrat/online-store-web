@@ -28,6 +28,7 @@ export interface Product {
   name: string;
   description: string;
   priceMinor: number;
+  maxPerOrder: number;
   status: ProductStatus;
   primaryImageUrl: string | null;
 }
@@ -71,6 +72,10 @@ export interface CartView {
   id: string;
   items: CartItemView[];
   subtotalMinor: number;
+}
+
+export interface OrderLimits {
+  maxSubtotalMinor: number;
 }
 
 export interface DeliveryMethod {

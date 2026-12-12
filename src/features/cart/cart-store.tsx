@@ -3,13 +3,15 @@
 import { useSyncExternalStore } from 'react';
 
 const STORAGE_KEY = 'store.cart.v1';
-export const MAX_LINE_QUANTITY = 99;
+const MAX_LINE_QUANTITY = 100;
+const DEFAULT_MAX_PER_ORDER = 10;
 
 export interface CartLine {
   productId: string;
   name: string;
   unitPriceMinor: number;
   quantity: number;
+  maxPerOrder: number;
   imageUrl: string | null;
 }
 
@@ -29,11 +31,18 @@ const listeners = new Set<() => void>();
 let currentLines: CartLine[] = SERVER_SNAPSHOT;
 let hydrated = false;
 
-function clampQuantity(quantity: number): number {
+export function maxLineQuantity(maxPerOrder: number): number {
+  return Math.min(MAX_LINE_QUANTITY, maxPerOrder);
+}
+
+function clampQuantity(quantity: number, maxPerOrder: number): number {
   if (!Number.isFinite(quantity)) {
     return 1;
   }
-  return Math.min(MAX_LINE_QUANTITY, Math.max(1, Math.floor(quantity)));
+  return Math.min(
+    maxLineQuantity(maxPerOrder),
+    Math.max(1, Math.floor(quantity)),
+  );
 }
 
 function parseLines(raw: string | null): CartLine[] {
@@ -58,13 +67,20 @@ function parseLines(raw: string | null): CartLine[] {
           typeof line.quantity === 'number'
         );
       })
-      .map((line) => ({
-        productId: line.productId as string,
-        name: line.name as string,
-        unitPriceMinor: line.unitPriceMinor as number,
-        quantity: clampQuantity(line.quantity as number),
-        imageUrl: typeof line.imageUrl === 'string' ? line.imageUrl : null,
-      }));
+      .map((line) => {
+        const maxPerOrder =
+          typeof line.maxPerOrder === 'number'
+            ? line.maxPerOrder
+            : DEFAULT_MAX_PER_ORDER;
+        return {
+          productId: line.productId as string,
+          name: line.name as string,
+          unitPriceMinor: line.unitPriceMinor as number,
+          quantity: clampQuantity(line.quantity as number, maxPerOrder),
+          maxPerOrder,
+          imageUrl: typeof line.imageUrl === 'string' ? line.imageUrl : null,
+        };
+      });
   } catch {
     return [];
   }
@@ -130,13 +146,20 @@ export function addItem(
     commit(
       currentLines.map((l) =>
         l.productId === line.productId
-          ? { ...l, quantity: clampQuantity(l.quantity + quantity) }
+          ? {
+              ...l,
+              ...line,
+              quantity: clampQuantity(l.quantity + quantity, line.maxPerOrder),
+            }
           : l,
       ),
     );
     return;
   }
-  commit([...currentLines, { ...line, quantity: clampQuantity(quantity) }]);
+  commit([
+    ...currentLines,
+    { ...line, quantity: clampQuantity(quantity, line.maxPerOrder) },
+  ]);
 }
 
 export function setQuantity(productId: string, quantity: number): void {
@@ -144,7 +167,7 @@ export function setQuantity(productId: string, quantity: number): void {
   commit(
     currentLines.map((l) =>
       l.productId === productId
-        ? { ...l, quantity: clampQuantity(quantity) }
+        ? { ...l, quantity: clampQuantity(quantity, l.maxPerOrder) }
         : l,
     ),
   );

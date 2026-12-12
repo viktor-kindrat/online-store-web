@@ -1269,6 +1269,27 @@
         ]
       }
     },
+    "/api/v1/checkout/limits": {
+      "get": {
+        "operationId": "CheckoutController_limits_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderLimitsView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Checkout"
+        ]
+      }
+    },
     "/api/v1/checkout/quote": {
       "post": {
         "operationId": "CheckoutController_quote_v1",
@@ -1936,6 +1957,9 @@
           "priceMinor": {
             "type": "number"
           },
+          "maxPerOrder": {
+            "type": "number"
+          },
           "status": {
             "enum": [
               "ACTIVE",
@@ -1955,6 +1979,7 @@
           "name",
           "description",
           "priceMinor",
+          "maxPerOrder",
           "status",
           "primaryImageUrl"
         ]
@@ -2045,6 +2070,9 @@
           "priceMinor": {
             "type": "number"
           },
+          "maxPerOrder": {
+            "type": "number"
+          },
           "status": {
             "enum": [
               "ACTIVE",
@@ -2079,6 +2107,7 @@
           "name",
           "description",
           "priceMinor",
+          "maxPerOrder",
           "status",
           "primaryImageUrl",
           "images",
@@ -2143,7 +2172,12 @@
           "priceMinor": {
             "type": "number",
             "minimum": 0,
-            "maximum": 1000000000
+            "maximum": 500000000
+          },
+          "maxPerOrder": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 100
           },
           "status": {
             "type": "string",
@@ -2187,7 +2221,12 @@
           "priceMinor": {
             "type": "number",
             "minimum": 0,
-            "maximum": 1000000000
+            "maximum": 500000000
+          },
+          "maxPerOrder": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 100
           },
           "status": {
             "type": "string",
@@ -2640,6 +2679,17 @@
           "promotionId",
           "items",
           "createdAt"
+        ]
+      },
+      "OrderLimitsView": {
+        "type": "object",
+        "properties": {
+          "maxSubtotalMinor": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "maxSubtotalMinor"
         ]
       },
       "QuoteCheckoutRequestDto": {

@@ -31,6 +31,7 @@ export function createProductStrategy(): ProductSubmitStrategy {
         name: values.name,
         description: values.description,
         priceMinor: values.priceMinor,
+        maxPerOrder: values.maxPerOrder,
         ...(attributes.length > 0 ? { attributes } : {}),
       });
       await catalogApi.uploadProductImage(product.id, imageFile);
@@ -50,6 +51,7 @@ export function editProductStrategy(productId: string): ProductSubmitStrategy {
         name: values.name,
         description: values.description,
         priceMinor: values.priceMinor,
+        maxPerOrder: values.maxPerOrder,
         status: values.status,
         attributes: cleanAttributes(values),
       });

@@ -13,11 +13,17 @@ import { useToast } from '@/components/ui/toast';
 import { api, ApiError } from '@/lib/api/client';
 import { useSession } from '@/features/auth/session';
 import { useCart, type CartLine } from '@/features/cart/cart-store';
+import { OrderLimitNotice } from '@/features/cart/order-limit-notice';
+import {
+  exceedsSubtotalLimit,
+  useOrderLimits,
+} from '@/features/checkout/order-limits';
 import {
   isRedirectingToProvider,
   useOrderPayment,
 } from '@/features/payments/use-order-payment';
 import type {
+  CartView,
   DeliveryMethod,
   DeliveryMethodCode,
   OrderView,
@@ -28,6 +34,39 @@ import { mediaUrl } from '@/lib/utils/media';
 import { deliveryMethodLabel, orderStatusLabel } from '@/lib/utils/labels';
 
 type AuthMode = 'login' | 'register';
+
+const LIMIT_ERROR_MESSAGES: Record<string, string> = {
+  ORDER_TOTAL_LIMIT_EXCEEDED:
+    'Сума замовлення перевищує допустиму. Зменште кількість товарів.',
+  CART_ITEM_QUANTITY_LIMIT_EXCEEDED:
+    'Кількість одного з товарів перевищує ліміт на одне замовлення.',
+  ORDER_ITEM_QUANTITY_LIMIT_EXCEEDED:
+    'Кількість одного з товарів перевищує ліміт на одне замовлення.',
+  CART_LIMIT_EXCEEDED: 'Забагато різних товарів в одному замовленні.',
+};
+
+async function syncServerCart(lines: CartLine[]): Promise<void> {
+  const serverCart = await api.get<CartView>('/cart');
+  const wanted = new Map(lines.map((line) => [line.productId, line.quantity]));
+  for (const item of serverCart.items) {
+    if (!wanted.has(item.productId)) {
+      await api.del(`/cart/items/${item.id}`);
+    }
+  }
+  for (const line of lines) {
+    const existing = serverCart.items.find(
+      (item) => item.productId === line.productId,
+    );
+    if (!existing) {
+      await api.post('/cart/items', {
+        productId: line.productId,
+        quantity: line.quantity,
+      });
+    } else if (existing.quantity !== line.quantity) {
+      await api.patch(`/cart/items/${existing.id}`, { quantity: line.quantity });
+    }
+  }
+}
 
 function CheckoutSummary({
   lines,
@@ -99,6 +138,8 @@ export function CheckoutView() {
   const { lines, subtotalMinor, ready, clear } = useCart();
   const toast = useToast();
   const { pay: payOrder, payingOrderId } = useOrderPayment();
+  const limits = useOrderLimits();
+  const overLimit = exceedsSubtotalLimit(subtotalMinor, limits);
 
   const [methods, setMethods] = useState<DeliveryMethod[]>([]);
   const [deliveryMethod, setDeliveryMethod] =
@@ -156,12 +197,7 @@ export function CheckoutView() {
   async function placeOrder(): Promise<void> {
     setPlacing(true);
     try {
-      for (const line of lines) {
-        await api.post('/cart/items', {
-          productId: line.productId,
-          quantity: line.quantity,
-        });
-      }
+      await syncServerCart(lines);
       const placed = await api.post<OrderView>('/orders', {
         deliveryMethod,
         shippingAddress: { city, street, postalCode },
@@ -173,6 +209,12 @@ export function CheckoutView() {
       if (cause instanceof ApiError && cause.status === 401) {
         await refresh();
         toast.error('Сесія завершилася — увійдіть знову.');
+        return;
+      }
+      const limitMessage =
+        cause instanceof ApiError ? LIMIT_ERROR_MESSAGES[cause.code] : undefined;
+      if (limitMessage) {
+        toast.error(limitMessage);
         return;
       }
       toast.reportError(cause, 'Не вдалося оформити замовлення');
@@ -386,7 +428,15 @@ export function CheckoutView() {
             onChange={(event) => setPostalCode(event.target.value)}
           />
         </label>
-        <Button variant="primary" size="lg" type="submit" disabled={placing}>
+        {overLimit && limits ? (
+          <OrderLimitNotice maxSubtotalMinor={limits.maxSubtotalMinor} />
+        ) : null}
+        <Button
+          variant="primary"
+          size="lg"
+          type="submit"
+          disabled={placing || overLimit}
+        >
           <CheckCircle2 className="size-4" aria-hidden />
           {placing ? 'Оформлення…' : 'Підтвердити замовлення'}
         </Button>

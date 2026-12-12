@@ -20,6 +20,7 @@ export interface ProductInput {
   name: string;
   description: string;
   priceMinor: number;
+  maxPerOrder: number;
   status?: ProductStatus;
   attributes?: ProductAttributeInput[];
 }

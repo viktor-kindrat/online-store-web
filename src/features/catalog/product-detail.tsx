@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { api, ApiError } from '@/lib/api/client';
-import { useCart } from '@/features/cart/cart-store';
+import { maxLineQuantity, useCart } from '@/features/cart/cart-store';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -100,7 +100,7 @@ function Breadcrumbs({
 
 export function ProductDetail() {
   const params = useParams<{ id: string }>();
-  const { addItem } = useCart();
+  const { addItem, lines } = useCart();
   const toast = useToast();
   const [product, setProduct] = useState<ProductDetailModel | null>(null);
   const [category, setCategory] = useState<Category | null>(null);
@@ -197,11 +197,19 @@ export function ProductDetail() {
   const fallbackImage = mediaUrl(product.primaryImageUrl);
   const mainImage = galleryUrls[selectedImage] ?? galleryUrls[0] ?? fallbackImage;
   const inStock = product.availableQuantity > 0;
-  const maxQuantity = Math.min(product.availableQuantity, 99);
+  const perOrderLimit = maxLineQuantity(product.maxPerOrder);
+  const inCart =
+    lines.find((line) => line.productId === product.id)?.quantity ?? 0;
+  const maxQuantity = Math.min(
+    product.availableQuantity,
+    Math.max(0, perOrderLimit - inCart),
+  );
+  const canAdd = inStock && maxQuantity > 0;
+  const selectedQuantity = Math.min(quantity, Math.max(1, maxQuantity));
   const price = formatMinor(product.priceMinor);
 
   function handleAddToCart(): void {
-    if (!product || !inStock) {
+    if (!product || !canAdd) {
       return;
     }
     addItem(
@@ -209,9 +217,10 @@ export function ProductDetail() {
         productId: product.id,
         name: product.name,
         unitPriceMinor: product.priceMinor,
+        maxPerOrder: product.maxPerOrder,
         imageUrl: product.primaryImageUrl,
       },
-      quantity,
+      selectedQuantity,
     );
     setJustAdded(true);
     toast.success(`«${product.name}» додано в кошик`, {
@@ -227,6 +236,8 @@ export function ProductDetail() {
       <Check className="size-4" aria-hidden />
       Додано
     </>
+  ) : !canAdd ? (
+    'Ліміт уже в кошику'
   ) : (
     <>
       <ShoppingCart className="size-4" aria-hidden />
@@ -304,8 +315,8 @@ export function ProductDetail() {
                 inputMode="numeric"
                 min={1}
                 max={maxQuantity}
-                value={quantity}
-                disabled={!inStock}
+                value={selectedQuantity}
+                disabled={!canAdd}
                 onChange={(event) =>
                   setQuantity(
                     Math.min(maxQuantity, Math.max(1, Number(event.target.value))),
@@ -318,12 +329,19 @@ export function ProductDetail() {
               variant="primary"
               size="lg"
               onClick={handleAddToCart}
-              disabled={!inStock}
+              disabled={!canAdd}
               className="flex-1"
             >
               {addButtonContent}
             </Button>
           </div>
+
+          {inStock ? (
+            <p className="-mt-2 text-sm text-muted">
+              Не більше {perOrderLimit} шт. в одному замовленні
+              {inCart > 0 ? ` · у кошику вже ${inCart}` : ''}
+            </p>
+          ) : null}
 
           {product.attributes.length > 0 ? (
             <section className="flex flex-col gap-2 border-t border-border pt-5">
@@ -359,7 +377,12 @@ export function ProductDetail() {
               <span className="truncate text-sm text-muted">{product.name}</span>
               <span className="text-lg font-semibold tabular-nums">{price}</span>
             </div>
-            <Button variant="primary" size="lg" onClick={handleAddToCart}>
+            <Button
+              variant="primary"
+              size="lg"
+              onClick={handleAddToCart}
+              disabled={!canAdd}
+            >
               {addButtonContent}
             </Button>
           </div>

@@ -15,10 +15,13 @@ export interface ProductFormValues {
   name: string;
   description: string;
   priceMinor: number;
+  maxPerOrder: number;
   status: ProductStatus;
   attributes: ProductAttributeInput[];
 }
 
+export const DEFAULT_MAX_PER_ORDER = 10;
+const MAX_PER_ORDER = 100;
 const MAX_ATTRIBUTES = 50;
 const PRODUCT_STATUSES: readonly ProductStatus[] = ['DRAFT', 'ACTIVE', 'ARCHIVED'];
 
@@ -51,6 +54,9 @@ export function ProductForm({
   const [name, setName] = useState(initialValues.name);
   const [description, setDescription] = useState(initialValues.description);
   const [priceMinor, setPriceMinor] = useState(String(initialValues.priceMinor));
+  const [maxPerOrder, setMaxPerOrder] = useState(
+    String(initialValues.maxPerOrder),
+  );
   const [status, setStatus] = useState<ProductStatus>(initialValues.status);
   const [attributes, setAttributes] = useState<ProductAttributeInput[]>(
     initialValues.attributes,
@@ -100,6 +106,17 @@ export function ProductForm({
       setLocalError("Зображення товару обов'язкове.");
       return;
     }
+    const parsedMaxPerOrder = Number(maxPerOrder);
+    if (
+      !Number.isInteger(parsedMaxPerOrder) ||
+      parsedMaxPerOrder < 1 ||
+      parsedMaxPerOrder > MAX_PER_ORDER
+    ) {
+      setLocalError(
+        `Ліміт в одному замовленні — ціле число від 1 до ${MAX_PER_ORDER}.`,
+      );
+      return;
+    }
     setLocalError(null);
     onSubmit(
       {
@@ -107,6 +124,7 @@ export function ProductForm({
         name,
         description,
         priceMinor: Number(priceMinor),
+        maxPerOrder: parsedMaxPerOrder,
         status,
         attributes,
       },
@@ -144,6 +162,18 @@ export function ProductForm({
           onChange={(event) => setPriceMinor(event.target.value)}
           className="w-36"
         />
+        <label className="flex flex-col gap-1 text-sm">
+          <span className="text-muted">Макс. в замовленні, шт.</span>
+          <Input
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={MAX_PER_ORDER}
+            value={maxPerOrder}
+            onChange={(event) => setMaxPerOrder(event.target.value)}
+            className="w-36"
+          />
+        </label>
         {isEditing ? (
           <Select
             value={status}
