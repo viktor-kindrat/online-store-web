@@ -47,8 +47,12 @@ export function AuthForm({ mode }: AuthFormProps) {
   const {
     register,
     handleSubmit,
+    reset,
     formState: { errors, isSubmitting },
-  } = useForm<Credentials>({ resolver: zodResolver(credentialsSchema) });
+  } = useForm<Credentials>({
+    resolver: zodResolver(credentialsSchema),
+    defaultValues: { email: '', password: '' },
+  });
 
   async function signIn(values: Credentials): Promise<void> {
     const ok = await toast.run(() => api.post<UserView>('/auth/login', values), {
@@ -56,6 +60,7 @@ export function AuthForm({ mode }: AuthFormProps) {
       error: 'Не вдалося увійти',
     });
     if (ok) {
+      reset();
       await refresh();
       router.push(next);
       router.refresh();
@@ -66,6 +71,7 @@ export function AuthForm({ mode }: AuthFormProps) {
     try {
       const pending = await api.post<PendingEmailVerificationView>('/auth/register', values);
       pendingVerificationStore.remember(pending);
+      reset();
       toast.success('Акаунт створено — перевірте пошту');
       router.push(verifyEmailHref(pending.email, next));
     } catch (cause) {
