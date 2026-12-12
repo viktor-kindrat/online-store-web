@@ -58,6 +58,7 @@ export interface CheckoutQuote {
   promoError: string | null;
   applyPromo: (code: string) => void;
   removePromo: () => void;
+  rejectPromo: (message: string) => void;
   syncCart: (lines: readonly CartLine[]) => Promise<void>;
 }
 
@@ -143,6 +144,11 @@ export function useCheckoutQuote(
     setAppliedPromo(null);
   }, []);
 
+  const rejectPromo = useCallback((message: string): void => {
+    setAppliedPromo(null);
+    setPromoError(message);
+  }, []);
+
   return {
     quote: upToDate ? loaded.view : null,
     quoting: enabled && lines.length > 0 && !upToDate,
@@ -150,6 +156,7 @@ export function useCheckoutQuote(
     promoError,
     applyPromo,
     removePromo,
+    rejectPromo,
     syncCart,
   };
 }

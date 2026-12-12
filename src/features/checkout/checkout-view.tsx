@@ -225,9 +225,14 @@ export function CheckoutView() {
       }
       const limitMessage =
         cause instanceof ApiError ? LIMIT_ERROR_MESSAGES[cause.code] : undefined;
-      const message = limitMessage ?? promoErrorMessage(cause);
-      if (message) {
-        toast.error(message);
+      if (limitMessage) {
+        toast.error(limitMessage);
+        return;
+      }
+      const promoMessage = promoErrorMessage(cause);
+      if (promoMessage) {
+        checkoutQuote.rejectPromo(promoMessage);
+        toast.error(`${promoMessage} Промокод прибрано — перевірте суму й підтвердіть ще раз.`);
         return;
       }
       toast.reportError(cause, 'Не вдалося оформити замовлення');
