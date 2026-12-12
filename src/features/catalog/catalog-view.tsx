@@ -18,6 +18,7 @@ import type { Category, Paginated, Product } from '@/lib/api/types';
 import { excerpt, toPlainText } from '@/lib/utils/html';
 import { mediaUrl } from '@/lib/utils/media';
 import { formatMinor } from '@/lib/utils/money';
+import { CatalogHero } from './catalog-hero';
 
 const PAGE_SIZE = 12;
 const DEFAULT_SORT = 'name-asc';
@@ -42,41 +43,6 @@ function pluralizeProducts(count: number): string {
     return `${count} товари`;
   }
   return `${count} товарів`;
-}
-
-const HERO_CATEGORY_SLUGS = ['watches', 'bags', 'dresses'];
-
-function CatalogHero({ categories }: { categories: Category[] }) {
-  const featured = HERO_CATEGORY_SLUGS.map((slug) =>
-    categories.find((category) => category.slug === slug),
-  ).filter((category): category is Category => category !== undefined);
-
-  return (
-    <div className="flex flex-col gap-4 rounded-2xl border border-border bg-surface px-5 py-6 shadow-[var(--shadow-1)] sm:px-10 sm:py-10">
-      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
-        M&amp;H
-      </p>
-      <p className="max-w-xl font-display text-2xl font-semibold leading-tight tracking-tight sm:text-4xl">
-        Одяг, взуття та аксесуари, які залишаються з вами надовго
-      </p>
-      <p className="hidden max-w-lg text-muted sm:block">
-        Швейцарські годинники, прикраси, сумки й повсякденний гардероб в одному каталозі.
-      </p>
-      {featured.length > 0 ? (
-        <div className="flex flex-wrap gap-2 pt-1">
-          {featured.map((category) => (
-            <Link
-              key={category.id}
-              href={`/category/${category.slug}`}
-              className={buttonClasses({ variant: 'outline' })}
-            >
-              {category.name}
-            </Link>
-          ))}
-        </div>
-      ) : null}
-    </div>
-  );
 }
 
 export function CatalogView() {
