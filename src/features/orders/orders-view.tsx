@@ -8,7 +8,7 @@ import { Pagination } from '@/components/ui/pagination';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ApiError } from '@/lib/api/client';
 import { useApiResource } from '@/lib/hooks/use-api-resource';
-import { useListParams } from '@/lib/hooks/use-list-params';
+import { useClampedPage, useListParams } from '@/lib/hooks/use-list-params';
 import { errorMessage } from '@/lib/utils/errors';
 import { useOrderCancellation } from '@/features/orders/use-order-cancellation';
 import { useOrderPayment } from '@/features/payments/use-order-payment';
@@ -49,6 +49,7 @@ export function OrdersView() {
   const router = useRouter();
   const { page, update } = useListParams();
   const orders = useApiResource<OrderList>(`/orders?page=${page}&limit=${ORDERS_PAGE_SIZE}`);
+  useClampedPage(orders.data, update);
   const unauthorized = orders.error instanceof ApiError && orders.error.status === 401;
   const { pay, payingOrderId } = useOrderPayment();
   const { mutate } = orders;

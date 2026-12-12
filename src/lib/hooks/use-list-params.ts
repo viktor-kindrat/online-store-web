@@ -1,7 +1,8 @@
 'use client';
 
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useCallback } from 'react';
+import { useCallback, useEffect } from 'react';
+import type { Paginated } from '@/lib/api/types';
 
 const PAGE_PARAM = 'page';
 
@@ -46,4 +47,17 @@ export function useListParams(): ListParams {
   const value = useCallback((name: string): string => searchParams.get(name) ?? '', [searchParams]);
 
   return { page: parsePage(searchParams.get(PAGE_PARAM)), value, update };
+}
+
+export function useClampedPage(
+  list: Paginated<unknown> | null,
+  update: ListParams['update'],
+): void {
+  const overflow = list !== null && list.total > 0 && list.page > list.totalPages;
+  const lastPage = list?.totalPages ?? 1;
+  useEffect(() => {
+    if (overflow) {
+      update({ page: lastPage });
+    }
+  }, [overflow, lastPage, update]);
 }

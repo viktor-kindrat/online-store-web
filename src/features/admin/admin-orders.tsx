@@ -12,7 +12,7 @@ import { useToast } from '@/components/ui/toast';
 import { api } from '@/lib/api/client';
 import type { AdminOrderList, AdminOrderView, OrderStatus, OrderView } from '@/lib/api/types';
 import { useApiResource } from '@/lib/hooks/use-api-resource';
-import { useListParams } from '@/lib/hooks/use-list-params';
+import { useClampedPage, useListParams } from '@/lib/hooks/use-list-params';
 import { errorMessage } from '@/lib/utils/errors';
 import { formatMinor } from '@/lib/utils/money';
 import { orderStatusLabel } from '@/lib/utils/labels';
@@ -263,6 +263,7 @@ export function AdminOrders() {
   const rawCustomerId = value(CUSTOMER_PARAM);
   const customerId = isUuid(rawCustomerId) ? rawCustomerId : null;
   const orders = useApiResource<AdminOrderList>(adminOrdersPath({ page, status, customerId }));
+  useClampedPage(orders.data, update);
   const changeStatus = useOrderStatusChange(orders.reload);
   const filtered = status !== null || customerId !== null;
 
@@ -298,7 +299,7 @@ export function AdminOrders() {
             onRetry={orders.reload}
           />
         )
-      ) : orders.data.items.length === 0 ? (
+      ) : orders.data.total === 0 ? (
         <p className="text-muted">
           {filtered ? 'Замовлень за цими фільтрами немає.' : 'Замовлень ще немає.'}
         </p>
