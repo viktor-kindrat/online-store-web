@@ -1,7 +1,10 @@
 'use client';
 
+import { zodResolver } from '@hookform/resolvers/zod';
 import { MailCheck } from 'lucide-react';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { Controller, useForm, useWatch } from 'react-hook-form';
+import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import type { UserView } from '@/lib/api/types';
@@ -17,6 +20,19 @@ interface VerificationCodeFormProps {
 }
 
 const NON_DIGITS = /\D/g;
+const CODE_PATTERN = new RegExp(`^\\d{${VERIFICATION_CODE_LENGTH}}$`);
+
+const verificationCodeSchema = z.object({
+  code: z
+    .string()
+    .regex(CODE_PATTERN, `Код складається з ${VERIFICATION_CODE_LENGTH} цифр`),
+});
+
+type VerificationCodeValues = z.infer<typeof verificationCodeSchema>;
+
+function digitsOnly(raw: string): string {
+  return raw.replace(NON_DIGITS, '').slice(0, VERIFICATION_CODE_LENGTH);
+}
 
 export function VerificationCodeForm({
   email,
@@ -25,7 +41,11 @@ export function VerificationCodeForm({
   onVerified,
 }: VerificationCodeFormProps): ReactNode {
   const verification = useEmailVerification(email);
-  const [code, setCode] = useState('');
+  const { control, handleSubmit, resetField, formState } = useForm({
+    resolver: zodResolver(verificationCodeSchema),
+    defaultValues: { code: '' },
+  });
+  const code = useWatch({ control, name: 'code' });
   const sentOnMount = useRef(false);
   const { codeSent, sendCode } = verification;
 
@@ -36,25 +56,23 @@ export function VerificationCodeForm({
     }
   }, [sendOnMount, codeSent, sendCode]);
 
-  async function submit(): Promise<void> {
-    const user = await verification.confirm(code);
+  async function submit(values: VerificationCodeValues): Promise<void> {
+    const user = await verification.confirm(values.code);
     if (user) {
       await onVerified(user);
     } else {
-      setCode('');
+      resetField('code');
     }
   }
 
   const codeComplete = code.length === VERIFICATION_CODE_LENGTH;
   const errorId = 'verification-code-error';
+  const shownError = formState.errors.code?.message ?? verification.error;
 
   return (
     <form
       noValidate
-      onSubmit={(event) => {
-        event.preventDefault();
-        void submit();
-      }}
+      onSubmit={(event) => void handleSubmit(submit)(event)}
       className="flex flex-col gap-4"
     >
       <p className="flex items-start gap-2 text-sm text-muted">
@@ -66,23 +84,27 @@ export function VerificationCodeForm({
       </p>
       <label className="flex flex-col gap-1 text-sm">
         Код підтвердження
-        <Input
-          value={code}
-          onChange={(event) =>
-            setCode(event.target.value.replace(NON_DIGITS, '').slice(0, VERIFICATION_CODE_LENGTH))
-          }
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          autoFocus
-          maxLength={VERIFICATION_CODE_LENGTH}
-          placeholder="000000"
-          aria-invalid={verification.error ? true : undefined}
-          aria-describedby={verification.error ? errorId : undefined}
-          className="h-12 text-center font-mono text-xl tracking-[0.5em]"
+        <Controller
+          control={control}
+          name="code"
+          render={({ field }) => (
+            <Input
+              {...field}
+              onChange={(event) => field.onChange(digitsOnly(event.target.value))}
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              autoFocus
+              maxLength={VERIFICATION_CODE_LENGTH}
+              placeholder="000000"
+              aria-invalid={shownError ? true : undefined}
+              aria-describedby={shownError ? errorId : undefined}
+              className="h-12 text-center font-mono text-xl tracking-[0.5em]"
+            />
+          )}
         />
-        {verification.error ? (
+        {shownError ? (
           <span id={errorId} role="alert" className="text-danger-text">
-            {verification.error}
+            {shownError}
           </span>
         ) : null}
       </label>

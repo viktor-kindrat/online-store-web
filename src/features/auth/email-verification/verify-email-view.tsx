@@ -1,45 +1,49 @@
 'use client';
 
+import { zodResolver } from '@hookform/resolvers/zod';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
+import { useForm } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
+import { FormField } from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/toast';
 import { useSession } from '@/features/auth/session';
+import { emailStepSchema } from '@/features/auth/credentials-schema';
 import { safeNextPath } from '@/features/auth/safe-next-path';
+import { MAX_EMAIL_LENGTH } from '@/lib/validation/fields';
 import { VerificationCodeForm } from './verification-code-form';
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const CARD =
   'mx-auto flex w-full max-w-sm flex-col gap-4 rounded-2xl border border-border bg-surface p-6 shadow-[var(--shadow-1)] sm:p-8';
 
 function EmailStep({ onSubmit }: { onSubmit: (email: string) => void }): ReactNode {
-  const [email, setEmail] = useState('');
-  const valid = EMAIL_PATTERN.test(email.trim());
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm({
+    resolver: zodResolver(emailStepSchema),
+    defaultValues: { email: '' },
+  });
   return (
     <form
       noValidate
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (valid) {
-          onSubmit(email.trim().toLowerCase());
-        }
-      }}
+      onSubmit={(event) => void handleSubmit((values) => onSubmit(values.email))(event)}
       className="flex flex-col gap-4"
     >
-      <label className="flex flex-col gap-1 text-sm">
-        Email, вказаний під час реєстрації
+      <FormField label="Email, вказаний під час реєстрації" error={errors.email?.message}>
         <Input
           type="email"
           autoComplete="email"
-          maxLength={254}
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
+          maxLength={MAX_EMAIL_LENGTH}
+          aria-invalid={errors.email ? true : undefined}
+          {...register('email')}
         />
-      </label>
-      <Button variant="primary" size="lg" type="submit" disabled={!valid}>
+      </FormField>
+      <Button variant="primary" size="lg" type="submit">
         Продовжити
       </Button>
     </form>
