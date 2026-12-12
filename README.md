@@ -1,54 +1,145 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# M&H — вебклієнт інтернет-магазину
 
-## Getting Started
+Фронтенд інтернет-магазину одягу, взуття та аксесуарів **M&H** (курсовий проєкт, варіант 13).
+Застосунок показує каталог із пошуком, сортуванням і нескінченним прокручуванням, сторінки товарів,
+кошик, оформлення замовлення з промокодами та онлайн-оплатою (WayForPay), історію замовлень покупця
+та адмін-панель (товари, категорії, склад, замовлення, промокоди, звіти).
 
-First, run the development server:
+Бекенд — окремий репозиторій `online-store-api` (NestJS, модульний моноліт). Вебклієнт спілкується з ним
+лише через REST API `/api/v1`.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+Продакшн: <https://mh.khvis.dev>
+
+## Стек
+
+- **Next.js 16** (App Router, `cacheComponents` / Partial Prerendering, `output: "standalone"`)
+- **React 19**, **TypeScript** у строгому режимі (`noUncheckedIndexedAccess`, `exactOptionalPropertyTypes` тощо)
+- **Tailwind CSS 4** і власні компоненти дизайн-системи в `src/components/ui`
+- **React Hook Form** + **Zod** для форм і валідації (повідомлення українською)
+- **Tiptap** — редактор опису товару, **isomorphic-dompurify** — санітизація HTML опису
+- **openapi-typescript** — типи API, згенеровані з `openapi.json` бекенду
+- **pnpm 10**, **Node.js 22**
+
+## Структура
+
+```
+src/
+├── app/                      маршрути App Router
+│   ├── (store)/              вітрина: /, /category/[slug], /products/[id], /cart, /checkout
+│   ├── (auth)/               /login, /register, /verify-email
+│   ├── (account)/            кабінет покупця: /orders
+│   ├── admin/                адмін-панель /admin/*
+│   ├── layout.tsx            кореневий layout, метадані сайту, провайдери
+│   └── not-found.tsx         сторінка 404
+├── features/                 функціональні модулі (UI + логіка конкретної фічі)
+│   ├── catalog/              серверне завантаження каталогу, картки, сторінка товару, метадані
+│   ├── cart/                 кошик у localStorage
+│   ├── checkout/             оформлення, доставка, промокоди, серверний розрахунок суми
+│   ├── payments/             ініціація оплати та перехід на платіжну сторінку
+│   ├── orders/               історія та скасування замовлень
+│   ├── auth/                 сесія, вхід/реєстрація, підтвердження пошти
+│   └── admin/                адмін-розділи та їхні форми
+├── components/               спільні компоненти: ui/ (кнопки, поля, таблиці, модалки, тости), layout/
+└── lib/
+    ├── api/                  HTTP-клієнт браузера (client.ts), серверний клієнт (server.ts),
+    │                         Idempotency-Key (idempotency.ts), типи API (types.ts, generated/)
+    ├── validation/           спільні Zod-правила
+    ├── config/               константи сайту (назва, URL, Open Graph)
+    └── utils/                форматування грошей, міток, HTML, медіа
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Групи маршрутів у дужках — `(store)`, `(auth)`, `(account)` — лише групують файли й не змінюють URL.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Каталог і сторінки товарів рендеряться на сервері (Server Components у `Suspense`): назви, ціни
+й описи потрапляють у HTML, а клієнтськими лишаються тільки інтерактивні частини — фільтри,
+нескінченне прокручування, галерея та кнопка «Додати в кошик». Дані завантажуються на кожен
+запит (`connection()`), тож під час збирання застосунок до API не звертається.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Змінні середовища
 
-## Learn More
+| Змінна | Коли читається | Призначення |
+| --- | --- | --- |
+| `NEXT_PUBLIC_API_URL` | під час збирання | Публічна адреса API для браузера, напр. `https://mh.khvis.dev/api/v1`. Вбудовується в клієнтський бандл і в Content-Security-Policy (`connect-src`, `img-src`), тому після зміни потрібне нове збирання. За замовчуванням `http://localhost:3000/api/v1`. |
+| `API_INTERNAL_URL` | під час роботи сервера | Адреса API для серверного рендерингу, напр. `http://api:3000/api/v1` у внутрішній мережі Docker. Якщо не задана, використовується `NEXT_PUBLIC_API_URL`. |
+| `MEDIA_ORIGIN` | під час збирання | Origin сховища зображень для `img-src` у CSP. За замовчуванням — S3-бакет магазину. |
+| `PORT`, `HOSTNAME` | під час роботи сервера | Порт і інтерфейс standalone-сервера (в образі `3000` і `0.0.0.0`). |
 
-To learn more about Next.js, take a look at the following resources:
+Для локальної розробки скопіюйте `.env.example` у `.env.local` і за потреби змініть адресу API.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Локальний запуск
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
-
-## Local development
-
-Prerequisites: Node 22+, pnpm.
+Потрібні Node.js 22 і pnpm 10 (`corepack enable`), а також запущений бекенд `online-store-api`
+(за замовчуванням `http://localhost:3000/api/v1`, перевірка — `GET /api/v1/health`).
 
 ```bash
 pnpm install
-cp .env.example .env            # NEXT_PUBLIC_API_URL -> backend /api/v1
-pnpm dev                        # http://localhost:3000
+cp .env.example .env.local
+pnpm dev -p 3001
 ```
 
-### Production build / Docker
+Застосунок буде доступний на <http://localhost:3001>. Адреса вебклієнта має бути в `CORS_ORIGIN`
+бекенду, бо браузер надсилає запити до API з cookie сесії.
+
+Корисні команди:
 
 ```bash
-pnpm build && pnpm start
-# or
-docker compose up --build       # see the root docker-compose for full stack
+pnpm typecheck   # генерує типи маршрутів (next typegen) і запускає tsc --noEmit
+pnpm lint        # ESLint
+pnpm build       # продакшн-збирання (.next/standalone)
+pnpm openapi:gen # перегенерувати типи API з openapi.json
 ```
+
+## Збирання
+
+```bash
+NEXT_PUBLIC_API_URL=https://mh.khvis.dev/api/v1 pnpm build
+```
+
+Збирання не потребує доступного API. Результат — `.next/standalone/server.js`; для ручного запуску
+поруч треба покласти `.next/static` і `public` (так робить `Dockerfile`).
+
+Docker-образ:
+
+```bash
+docker build --build-arg NEXT_PUBLIC_API_URL=https://mh.khvis.dev/api/v1 -t online-store-web .
+docker run -p 3001:3000 -e API_INTERNAL_URL=http://host.docker.internal:3000/api/v1 online-store-web
+```
+
+Образ багатоетапний (`node:22-alpine`), сервер у ньому працює від непривілейованого користувача `nextjs` (uid 1001).
+
+## Деплой
+
+Workflow `.github/workflows/deploy.yml` запускається на push у `main` (або вручну):
+
+1. **verify** — `pnpm install --frozen-lockfile`, `pnpm typecheck`, `pnpm lint` і продакшн-збирання з
+   продакшн-адресою API;
+2. **build-and-push** — збирає Docker-образ і публікує його в GitHub Container Registry як
+   `ghcr.io/<owner>/online-store-web:latest` та `:<sha коміту>`;
+3. **deploy** — через AWS Systems Manager запускає на EC2-інстансі документ `mh-deploy` для сервісу
+   `web`: сервер лише завантажує готовий образ із GHCR і перезапускає контейнер.
+
+Усі сторонні GitHub Actions закріплені за повним SHA коміту, версія вказана в назві кроку.
+Секрети (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`) зберігаються в налаштуваннях репозиторію.
+
+## Типи API
+
+Типи генеруються з OpenAPI-специфікації бекенду:
+
+1. Отримайте свіжий `openapi.json` із `online-store-api` і покладіть його в корінь цього репозиторію.
+2. Виконайте:
+
+   ```bash
+   pnpm openapi:gen
+   ```
+
+   Команда перезаписує `src/lib/api/generated/schema.ts`. Не редагуйте цей файл вручну.
+3. Запустіть `pnpm typecheck`, щоб побачити місця, де змінився контракт.
+
+## Безпека
+
+- Заголовки безпеки (CSP, HSTS, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`,
+  `Permissions-Policy`) задаються в `next.config.ts`; форма оплати може відправлятися лише на
+  `https://secure.wayforpay.com`.
+- HTML опису товару проходить через DOMPurify з білим списком тегів, які створює редактор.
+- Створення замовлення й оплати надсилається з заголовком `Idempotency-Key`, тож повторна спроба
+  не створює дублікат.
