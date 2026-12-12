@@ -19,16 +19,21 @@ import {
   exceedsSubtotalLimit,
   useOrderLimits,
 } from '@/features/checkout/order-limits';
+import { PromoCodeField } from '@/features/checkout/promo-code-field';
+import {
+  promoErrorMessage,
+  useCheckoutQuote,
+} from '@/features/checkout/use-checkout-quote';
 import {
   isRedirectingToProvider,
   useOrderPayment,
 } from '@/features/payments/use-order-payment';
 import type {
-  CartView,
   DeliveryMethod,
   DeliveryMethodCode,
   OrderView,
   PaymentInitiatedView,
+  QuoteView,
 } from '@/lib/api/types';
 import { formatMinor } from '@/lib/utils/money';
 import { mediaUrl } from '@/lib/utils/media';
@@ -46,39 +51,27 @@ const LIMIT_ERROR_MESSAGES: Record<string, string> = {
     'Сума до сплати не може бути нульовою. Оберіть платну доставку.',
 };
 
-async function syncServerCart(lines: CartLine[]): Promise<void> {
-  const serverCart = await api.get<CartView>('/cart');
-  const wanted = new Map(lines.map((line) => [line.productId, line.quantity]));
-  for (const item of serverCart.items) {
-    if (!wanted.has(item.productId)) {
-      await api.del(`/cart/items/${item.id}`);
-    }
-  }
-  for (const line of lines) {
-    const existing = serverCart.items.find(
-      (item) => item.productId === line.productId,
-    );
-    if (!existing) {
-      await api.post('/cart/items', {
-        productId: line.productId,
-        quantity: line.quantity,
-      });
-    } else if (existing.quantity !== line.quantity) {
-      await api.patch(`/cart/items/${existing.id}`, { quantity: line.quantity });
-    }
-  }
-}
-
 function CheckoutSummary({
   lines,
-  subtotalMinor,
-  deliveryFeeMinor,
+  subtotalMinor: localSubtotalMinor,
+  deliveryFeeMinor: localDeliveryFeeMinor,
+  quote = null,
+  appliedPromo = null,
 }: {
   lines: CartLine[];
   subtotalMinor: number;
   deliveryFeeMinor: number | null;
+  quote?: QuoteView | null;
+  appliedPromo?: string | null;
 }) {
-  const totalMinor = subtotalMinor + (deliveryFeeMinor ?? 0);
+  const subtotalMinor = quote?.subtotalMinor ?? localSubtotalMinor;
+  const deliveryFeeMinor = quote?.deliveryFeeMinor ?? localDeliveryFeeMinor;
+  const discountMinor = quote?.discountMinor ?? 0;
+  const totalMinor =
+    quote?.totalMinor ?? subtotalMinor + (deliveryFeeMinor ?? 0);
+  const lineTotalOf = (line: CartLine): number =>
+    quote?.items.find((item) => item.productId === line.productId)
+      ?.lineTotalMinor ?? line.unitPriceMinor * line.quantity;
   return (
     <aside
       aria-label="Ваше замовлення"
@@ -101,7 +94,7 @@ function CheckoutSummary({
                 <span className="text-muted tabular-nums">× {line.quantity}</span>
               </span>
               <span className="font-medium tabular-nums">
-                {formatMinor(line.unitPriceMinor * line.quantity)}
+                {formatMinor(lineTotalOf(line))}
               </span>
             </li>
           );
@@ -112,6 +105,12 @@ function CheckoutSummary({
           <dt className="text-muted">Товари</dt>
           <dd className="tabular-nums">{formatMinor(subtotalMinor)}</dd>
         </div>
+        {discountMinor > 0 ? (
+          <div className="flex justify-between gap-4 text-success">
+            <dt>Знижка{appliedPromo ? ` (${appliedPromo})` : ''}</dt>
+            <dd className="tabular-nums">−{formatMinor(discountMinor)}</dd>
+          </div>
+        ) : null}
         <div className="flex justify-between gap-4">
           <dt className="text-muted">Доставка</dt>
           <dd className="tabular-nums">
@@ -154,6 +153,11 @@ export function CheckoutView() {
   const [order, setOrder] = useState<OrderView | null>(null);
   const [payment, setPayment] = useState<PaymentInitiatedView | null>(null);
   const [placing, setPlacing] = useState(false);
+  const checkoutQuote = useCheckoutQuote(
+    lines,
+    deliveryMethod,
+    Boolean(user) && ready,
+  );
 
   useEffect(() => {
     let active = true;
@@ -177,10 +181,13 @@ export function CheckoutView() {
   async function placeOrder(): Promise<void> {
     setPlacing(true);
     try {
-      await syncServerCart(lines);
+      await checkoutQuote.syncCart(lines);
       const placed = await api.post<OrderView>('/orders', {
         deliveryMethod,
         shippingAddress: { city, street, postalCode },
+        ...(checkoutQuote.appliedPromo
+          ? { promoCode: checkoutQuote.appliedPromo }
+          : {}),
       });
       clear();
       setOrder(placed);
@@ -198,8 +205,9 @@ export function CheckoutView() {
       }
       const limitMessage =
         cause instanceof ApiError ? LIMIT_ERROR_MESSAGES[cause.code] : undefined;
-      if (limitMessage) {
-        toast.error(limitMessage);
+      const message = limitMessage ?? promoErrorMessage(cause);
+      if (message) {
+        toast.error(message);
         return;
       }
       toast.reportError(cause, 'Не вдалося оформити замовлення');
@@ -362,6 +370,13 @@ export function CheckoutView() {
             onChange={(event) => setPostalCode(event.target.value)}
           />
         </label>
+        <PromoCodeField
+          appliedPromo={checkoutQuote.appliedPromo}
+          error={checkoutQuote.promoError}
+          checking={checkoutQuote.quoting}
+          onApply={checkoutQuote.applyPromo}
+          onRemove={checkoutQuote.removePromo}
+        />
         {overLimit && limits ? (
           <OrderLimitNotice maxSubtotalMinor={limits.maxSubtotalMinor} />
         ) : null}
@@ -369,7 +384,9 @@ export function CheckoutView() {
           variant="primary"
           size="lg"
           type="submit"
-          disabled={placing || overLimit || !user.emailVerified}
+          disabled={
+            placing || overLimit || !user.emailVerified || checkoutQuote.quoting
+          }
         >
           <CheckCircle2 className="size-4" aria-hidden />
           {placing ? 'Оформлення…' : 'Підтвердити замовлення'}
@@ -383,6 +400,8 @@ export function CheckoutView() {
         lines={lines}
         subtotalMinor={subtotalMinor}
         deliveryFeeMinor={selectedMethod ? selectedMethod.feeMinor : null}
+        quote={checkoutQuote.quote}
+        appliedPromo={checkoutQuote.appliedPromo}
       />
     </div>
   );
