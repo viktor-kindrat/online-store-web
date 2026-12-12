@@ -1,7 +1,6 @@
 import { api } from '@/lib/api/client';
 import type {
   Category,
-  Paginated,
   Product,
   ProductDetail,
   ProductImageView,
@@ -24,9 +23,6 @@ export interface ProductInput {
 }
 
 export const catalogApi = {
-  listProducts: (limit = 100): Promise<Paginated<Product>> =>
-    api.get<Paginated<Product>>(`/admin/products?page=1&limit=${limit}`),
-
   getProduct: (id: string): Promise<ProductDetail> =>
     api.get<ProductDetail>(`/admin/products/${id}`),
 
