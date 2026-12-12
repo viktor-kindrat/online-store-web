@@ -69,7 +69,10 @@ export function ToastProvider({ children }: { children: ReactNode }): ReactNode 
       action?: ToastAction,
     ): void => {
       const id = (nextId.current += 1);
-      setToasts((current) => [...current, { id, variant, message, action }]);
+      const toast: ToastItem = action
+        ? { id, variant, message, action }
+        : { id, variant, message };
+      setToasts((current) => [...current, toast]);
     },
     [],
   );

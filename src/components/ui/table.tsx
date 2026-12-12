@@ -57,7 +57,7 @@ const TH_BASE =
   'border-b border-border-strong bg-surface-muted px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.04em] text-muted';
 
 interface ThProps extends ThHTMLAttributes<HTMLTableCellElement> {
-  align?: Align;
+  align?: Align | undefined;
 }
 
 export function Th({ align = 'left', className = '', children, ...props }: ThProps) {
@@ -71,7 +71,7 @@ export function Th({ align = 'left', className = '', children, ...props }: ThPro
 const TD_BASE = 'border-b border-border px-4 py-3 align-middle';
 
 interface TdProps extends TdHTMLAttributes<HTMLTableCellElement> {
-  align?: Align;
+  align?: Align | undefined;
   numeric?: boolean;
 }
 

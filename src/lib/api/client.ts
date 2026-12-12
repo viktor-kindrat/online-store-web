@@ -118,18 +118,16 @@ async function request<TResponse>(
   return data as TResponse;
 }
 
+function withJsonBody(method: string, body: unknown): RequestInit {
+  return body === undefined ? { method } : { method, body: JSON.stringify(body) };
+}
+
 export const api = {
   get: <TResponse>(path: string): Promise<TResponse> => request<TResponse>(path),
   post: <TResponse>(path: string, body?: unknown): Promise<TResponse> =>
-    request<TResponse>(path, {
-      method: 'POST',
-      body: body === undefined ? undefined : JSON.stringify(body),
-    }),
+    request<TResponse>(path, withJsonBody('POST', body)),
   patch: <TResponse>(path: string, body?: unknown): Promise<TResponse> =>
-    request<TResponse>(path, {
-      method: 'PATCH',
-      body: body === undefined ? undefined : JSON.stringify(body),
-    }),
+    request<TResponse>(path, withJsonBody('PATCH', body)),
   del: <TResponse>(path: string): Promise<TResponse> =>
     request<TResponse>(path, { method: 'DELETE' }),
 };
