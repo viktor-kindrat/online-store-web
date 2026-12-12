@@ -144,14 +144,16 @@ export function AdminProducts() {
                         <Pencil className="size-4" aria-hidden />
                         Редагувати
                       </Link>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setPendingDelete(product)}
-                      >
-                        <Archive className="size-4" aria-hidden />
-                        Архівувати
-                      </Button>
+                      {product.status === 'ARCHIVED' ? null : (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setPendingDelete(product)}
+                        >
+                          <Archive className="size-4" aria-hidden />
+                          Архівувати
+                        </Button>
+                      )}
                     </div>
                   </Td>
                 </Tr>
@@ -173,8 +175,8 @@ export function AdminProducts() {
         description={
           pendingDelete ? (
             <>
-              «{pendingDelete.name}» буде прибрано з вітрини та цього списку.
-              Адміністратор може це скасувати.
+              «{pendingDelete.name}» зникне з вітрини. Повернути товар можна, змінивши
+              його статус у редакторі.
             </>
           ) : null
         }
