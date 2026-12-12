@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { PasswordInput } from '@/components/ui/password-input';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { useToast } from '@/components/ui/toast';
+import { registrationErrorMessage } from '@/features/auth/email-verification/verification-errors';
 import { pendingVerificationStore } from '@/features/auth/email-verification/pending-verification-store';
 import { VerificationCodeForm } from '@/features/auth/email-verification/verification-code-form';
 import { useSession } from '@/features/auth/session';
@@ -52,7 +53,7 @@ export function CheckoutAccountStep(): ReactNode {
       setPendingEmail(pending.email);
       toast.success('Акаунт створено — перевірте пошту');
     } catch (cause) {
-      toast.reportError(cause, 'Не вдалося створити акаунт');
+      toast.error(registrationErrorMessage(cause));
     }
   }
 

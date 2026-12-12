@@ -10,12 +10,28 @@ const MESSAGES: Record<string, string> = {
   EMAIL_ALREADY_VERIFIED: 'Цю пошту вже підтверджено — увійдіть у свій акаунт.',
   USER_NOT_FOUND: 'Акаунт з такою поштою не знайдено.',
   TOO_MANY_REQUESTS: 'Забагато запитів. Зачекайте хвилину й спробуйте знову.',
+  EMAIL_DELIVERY_FAILED: 'Не вдалося надіслати лист. Спробуйте ще раз трохи згодом.',
 };
+
+const REGISTRATION_MESSAGES: Record<string, string> = {
+  EMAIL_DELIVERY_FAILED:
+    'Не вдалося надіслати лист з кодом. Спробуйте зареєструватися ще раз з тим самим паролем трохи згодом.',
+  EMAIL_ALREADY_REGISTERED: 'Акаунт з цією поштою вже існує — увійдіть у нього.',
+  TOO_MANY_REQUESTS: 'Забагато запитів. Зачекайте хвилину й спробуйте знову.',
+};
+
+const REGISTRATION_FALLBACK = 'Не вдалося створити акаунт';
 
 const FALLBACK_MESSAGE = 'Не вдалося підтвердити пошту. Спробуйте ще раз.';
 
 export function verificationErrorMessage(cause: unknown): string {
   return cause instanceof ApiError ? (MESSAGES[cause.code] ?? FALLBACK_MESSAGE) : FALLBACK_MESSAGE;
+}
+
+export function registrationErrorMessage(cause: unknown): string {
+  return cause instanceof ApiError
+    ? (REGISTRATION_MESSAGES[cause.code] ?? REGISTRATION_FALLBACK)
+    : REGISTRATION_FALLBACK;
 }
 
 export function throttledUntil(cause: unknown): string | null {

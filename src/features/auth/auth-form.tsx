@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PasswordInput } from '@/components/ui/password-input';
 import { useToast } from '@/components/ui/toast';
+import { registrationErrorMessage } from '@/features/auth/email-verification/verification-errors';
 import { api } from '@/lib/api/client';
 import { pendingVerificationStore } from '@/features/auth/email-verification/pending-verification-store';
 import { verifyEmailHref } from '@/features/auth/email-verification/email-verification-api';
@@ -68,7 +69,7 @@ export function AuthForm({ mode }: AuthFormProps) {
       toast.success('Акаунт створено — перевірте пошту');
       router.push(verifyEmailHref(pending.email, next));
     } catch (cause) {
-      toast.reportError(cause, 'Не вдалося створити акаунт');
+      toast.error(registrationErrorMessage(cause));
     }
   }
 
