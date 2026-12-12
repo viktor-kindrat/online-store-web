@@ -42,6 +42,8 @@ const LIMIT_ERROR_MESSAGES: Record<string, string> = {
   ORDER_ITEM_QUANTITY_LIMIT_EXCEEDED:
     'Кількість одного з товарів перевищує ліміт на одне замовлення.',
   CART_LIMIT_EXCEEDED: 'Забагато різних товарів в одному замовленні.',
+  ORDER_TOTAL_NOT_PAYABLE:
+    'Сума до сплати не може бути нульовою. Оберіть платну доставку.',
 };
 
 async function syncServerCart(lines: CartLine[]): Promise<void> {

@@ -2590,13 +2590,13 @@
           },
           "value": {
             "type": "number",
-            "minimum": 0,
-            "maximum": 1000000000
+            "minimum": 1,
+            "maximum": 500000000
           },
           "minOrderMinor": {
             "type": "number",
             "minimum": 0,
-            "maximum": 1000000000
+            "maximum": 500000000
           },
           "expiresAt": {
             "type": "string"
@@ -2621,13 +2621,13 @@
         "properties": {
           "value": {
             "type": "number",
-            "minimum": 0,
-            "maximum": 1000000000
+            "minimum": 1,
+            "maximum": 500000000
           },
           "minOrderMinor": {
             "type": "number",
             "minimum": 0,
-            "maximum": 1000000000
+            "maximum": 500000000
           },
           "expiresAt": {
             "type": "string"

@@ -26,6 +26,18 @@ export const EMPTY_PROMOTION: PromotionFormValues = {
   expiresAt: '2030-01-01',
 };
 
+const MAX_ORDER_SUBTOTAL_MINOR = 500_000_000;
+
+const MAX_VALUE_BY_TYPE: Record<DiscountType, number> = {
+  PERCENTAGE: 100,
+  FIXED_AMOUNT: MAX_ORDER_SUBTOTAL_MINOR,
+};
+
+function isIntegerInRange(raw: string, min: number, max: number): boolean {
+  const parsed = Number(raw);
+  return Number.isInteger(parsed) && parsed >= min && parsed <= max;
+}
+
 interface PromotionFormProps {
   initialValues: PromotionFormValues;
   submitting: boolean;
@@ -50,10 +62,25 @@ export function PromotionForm({
   const [usageLimit, setUsageLimit] = useState(String(initialValues.usageLimit));
   const [expiresAt, setExpiresAt] = useState(initialValues.expiresAt);
   const [localError, setLocalError] = useState<string | null>(null);
+  const maxValue = MAX_VALUE_BY_TYPE[discountType];
 
   function handleSubmit(): void {
     if (code.trim().length === 0) {
       setLocalError('Код промокоду обовʼязковий.');
+      return;
+    }
+    if (!isIntegerInRange(value, 1, maxValue)) {
+      setLocalError(
+        discountType === 'PERCENTAGE'
+          ? 'Відсоток знижки — ціле число від 1 до 100.'
+          : `Сума знижки — від 1 до ${maxValue} копійок.`,
+      );
+      return;
+    }
+    if (!isIntegerInRange(minOrderMinor, 0, MAX_ORDER_SUBTOTAL_MINOR)) {
+      setLocalError(
+        `Мінімальна сума замовлення — від 0 до ${MAX_ORDER_SUBTOTAL_MINOR} копійок.`,
+      );
       return;
     }
     setLocalError(null);
@@ -104,7 +131,8 @@ export function PromotionForm({
           <Input
             id="promo-value"
             type="number"
-            min={0}
+            min={1}
+            max={maxValue}
             value={value}
             onChange={(event) => setValue(event.target.value)}
             className="w-40"
@@ -118,6 +146,7 @@ export function PromotionForm({
             id="promo-min"
             type="number"
             min={0}
+            max={MAX_ORDER_SUBTOTAL_MINOR}
             value={minOrderMinor}
             onChange={(event) => setMinOrderMinor(event.target.value)}
             className="w-52"
