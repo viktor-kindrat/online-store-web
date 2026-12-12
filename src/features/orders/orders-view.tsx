@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect } from 'react';
-import { Button } from '@/components/ui/button';
+import { LoadFailed } from '@/components/feedback/load-failed';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Pagination } from '@/components/ui/pagination';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -78,12 +78,10 @@ export function OrdersView() {
   }
   if (orders.data === null) {
     return (
-      <div className="flex flex-col items-start gap-3">
-        <p className="text-danger-text">{errorMessage(orders.error, 'Не вдалося завантажити замовлення')}</p>
-        <Button variant="outline" size="sm" onClick={orders.reload}>
-          Спробувати ще раз
-        </Button>
-      </div>
+      <LoadFailed
+        message={errorMessage(orders.error, 'Не вдалося завантажити замовлення')}
+        onRetry={orders.reload}
+      />
     );
   }
   if (orders.data.total === 0) {
