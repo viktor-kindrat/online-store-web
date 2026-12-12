@@ -1,23 +1,54 @@
 'use client';
 
+import { zodResolver } from '@hookform/resolvers/zod';
 import { Plus, X } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
+import { Controller, useForm, useWatch } from 'react-hook-form';
+import { z } from 'zod';
 import { Button } from '@/components/ui/button';
+import { FormField } from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import type { DiscountType } from '@/lib/api/types';
 import { discountTypeLabel } from '@/lib/utils/labels';
+import { requiredText, wholeNumber } from '@/lib/validation/fields';
 
-export interface PromotionFormValues {
-  code: string;
-  discountType: DiscountType;
-  value: number;
-  minOrderMinor: number;
-  usageLimit: number;
-  expiresAt: string;
+const MAX_ORDER_SUBTOTAL_MINOR = 500_000_000;
+const MAX_PERCENTAGE = 100;
+const MAX_USAGE_LIMIT = 1_000_000;
+const PROMO_CODE_MAX_LENGTH = 50;
+const DISCOUNT_TYPES = ['PERCENTAGE', 'FIXED_AMOUNT'] as const satisfies readonly DiscountType[];
+
+function todayIsoDate(): string {
+  const now = new Date();
+  const offsetMs = now.getTimezoneOffset() * 60_000;
+  return new Date(now.getTime() - offsetMs).toISOString().slice(0, 10);
 }
 
-export const EMPTY_PROMOTION: PromotionFormValues = {
+const promotionBaseSchema = z.object({
+  code: requiredText(PROMO_CODE_MAX_LENGTH).transform((code) => code.toUpperCase()),
+  minOrderMinor: wholeNumber(0, MAX_ORDER_SUBTOTAL_MINOR),
+  usageLimit: wholeNumber(1, MAX_USAGE_LIMIT),
+  expiresAt: z.iso
+    .date('Вкажіть дату завершення')
+    .refine((date) => date > todayIsoDate(), 'Дата завершення має бути в майбутньому'),
+});
+
+const promotionSchema = z.discriminatedUnion('discountType', [
+  promotionBaseSchema.extend({
+    discountType: z.literal('PERCENTAGE'),
+    value: wholeNumber(1, MAX_PERCENTAGE),
+  }),
+  promotionBaseSchema.extend({
+    discountType: z.literal('FIXED_AMOUNT'),
+    value: wholeNumber(1, MAX_ORDER_SUBTOTAL_MINOR),
+  }),
+]);
+
+export type PromotionFormInput = z.input<typeof promotionSchema>;
+export type PromotionFormValues = z.output<typeof promotionSchema>;
+
+export const EMPTY_PROMOTION: PromotionFormInput = {
   code: '',
   discountType: 'PERCENTAGE',
   value: 10,
@@ -26,20 +57,8 @@ export const EMPTY_PROMOTION: PromotionFormValues = {
   expiresAt: '2030-01-01',
 };
 
-const MAX_ORDER_SUBTOTAL_MINOR = 500_000_000;
-
-const MAX_VALUE_BY_TYPE: Record<DiscountType, number> = {
-  PERCENTAGE: 100,
-  FIXED_AMOUNT: MAX_ORDER_SUBTOTAL_MINOR,
-};
-
-function isIntegerInRange(raw: string, min: number, max: number): boolean {
-  const parsed = Number(raw);
-  return Number.isInteger(parsed) && parsed >= min && parsed <= max;
-}
-
 interface PromotionFormProps {
-  initialValues: PromotionFormValues;
+  initialValues: PromotionFormInput;
   submitting: boolean;
   onSubmit: (values: PromotionFormValues) => void;
   onCancel: () => void;
@@ -51,154 +70,113 @@ export function PromotionForm({
   onSubmit,
   onCancel,
 }: PromotionFormProps): ReactNode {
-  const [code, setCode] = useState(initialValues.code);
-  const [discountType, setDiscountType] = useState<DiscountType>(
-    initialValues.discountType,
-  );
-  const [value, setValue] = useState(String(initialValues.value));
-  const [minOrderMinor, setMinOrderMinor] = useState(
-    String(initialValues.minOrderMinor),
-  );
-  const [usageLimit, setUsageLimit] = useState(String(initialValues.usageLimit));
-  const [expiresAt, setExpiresAt] = useState(initialValues.expiresAt);
-  const [localError, setLocalError] = useState<string | null>(null);
-  const maxValue = MAX_VALUE_BY_TYPE[discountType];
-
-  function handleSubmit(): void {
-    if (code.trim().length === 0) {
-      setLocalError('Код промокоду обовʼязковий.');
-      return;
-    }
-    if (!isIntegerInRange(value, 1, maxValue)) {
-      setLocalError(
-        discountType === 'PERCENTAGE'
-          ? 'Відсоток знижки — ціле число від 1 до 100.'
-          : `Сума знижки — від 1 до ${maxValue} копійок.`,
-      );
-      return;
-    }
-    if (!isIntegerInRange(minOrderMinor, 0, MAX_ORDER_SUBTOTAL_MINOR)) {
-      setLocalError(
-        `Мінімальна сума замовлення — від 0 до ${MAX_ORDER_SUBTOTAL_MINOR} копійок.`,
-      );
-      return;
-    }
-    setLocalError(null);
-    onSubmit({
-      code: code.trim().toUpperCase(),
-      discountType,
-      value: Number(value),
-      minOrderMinor: Number(minOrderMinor),
-      usageLimit: Number(usageLimit),
-      expiresAt,
-    });
-  }
+  const {
+    register,
+    handleSubmit,
+    control,
+    formState: { errors },
+  } = useForm<PromotionFormInput, unknown, PromotionFormValues>({
+    resolver: zodResolver(promotionSchema),
+    defaultValues: initialValues,
+  });
+  const discountType = useWatch({ control, name: 'discountType' });
+  const isPercentage = discountType === 'PERCENTAGE';
 
   return (
-    <div className="flex max-w-xl flex-col gap-5">
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor="promo-code" className="text-sm text-muted">
-          Код <span className="text-danger">*</span>
-        </label>
+    <form
+      noValidate
+      onSubmit={(event) => void handleSubmit(onSubmit)(event)}
+      className="flex max-w-xl flex-col gap-5"
+    >
+      <FormField label="Код" error={errors.code?.message} required>
         <Input
-          id="promo-code"
           placeholder="НАПРИКЛАД, WELCOME10"
-          value={code}
-          maxLength={40}
-          onChange={(event) => setCode(event.target.value)}
+          maxLength={PROMO_CODE_MAX_LENGTH}
+          aria-invalid={errors.code ? true : undefined}
           className="w-56 font-mono uppercase"
+          {...register('code')}
         />
-      </div>
+      </FormField>
 
-      <div className="flex flex-col gap-1.5">
-        <span className="text-sm text-muted">Тип знижки</span>
-        <SegmentedControl
-          ariaLabel="Тип знижки"
-          value={discountType}
-          onChange={setDiscountType}
-          options={[
-            { value: 'PERCENTAGE', label: discountTypeLabel('PERCENTAGE') },
-            { value: 'FIXED_AMOUNT', label: discountTypeLabel('FIXED_AMOUNT') },
-          ]}
+      <div className="flex flex-col gap-1.5 text-sm">
+        <span>Тип знижки</span>
+        <Controller
+          control={control}
+          name="discountType"
+          render={({ field }) => (
+            <SegmentedControl
+              ariaLabel="Тип знижки"
+              value={field.value}
+              onChange={field.onChange}
+              options={DISCOUNT_TYPES.map((type) => ({
+                value: type,
+                label: discountTypeLabel(type),
+              }))}
+            />
+          )}
         />
       </div>
 
       <div className="flex flex-wrap gap-4">
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="promo-value" className="text-sm text-muted">
-            {discountType === 'PERCENTAGE' ? 'Відсоток (%)' : 'Сума (копійки)'}
-          </label>
+        <FormField
+          label={isPercentage ? 'Відсоток (%)' : 'Сума (копійки)'}
+          error={errors.value?.message}
+        >
           <Input
-            id="promo-value"
             type="number"
+            inputMode="numeric"
             min={1}
-            max={maxValue}
-            value={value}
-            onChange={(event) => setValue(event.target.value)}
+            max={isPercentage ? MAX_PERCENTAGE : MAX_ORDER_SUBTOTAL_MINOR}
+            aria-invalid={errors.value ? true : undefined}
             className="w-40"
+            {...register('value', { valueAsNumber: true })}
           />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="promo-min" className="text-sm text-muted">
-            Мін. сума замовлення (копійки)
-          </label>
+        </FormField>
+        <FormField label="Мін. сума замовлення (копійки)" error={errors.minOrderMinor?.message}>
           <Input
-            id="promo-min"
             type="number"
+            inputMode="numeric"
             min={0}
             max={MAX_ORDER_SUBTOTAL_MINOR}
-            value={minOrderMinor}
-            onChange={(event) => setMinOrderMinor(event.target.value)}
+            aria-invalid={errors.minOrderMinor ? true : undefined}
             className="w-52"
+            {...register('minOrderMinor', { valueAsNumber: true })}
           />
-        </div>
+        </FormField>
       </div>
 
       <div className="flex flex-wrap gap-4">
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="promo-limit" className="text-sm text-muted">
-            Ліміт використань
-          </label>
+        <FormField label="Ліміт використань" error={errors.usageLimit?.message}>
           <Input
-            id="promo-limit"
             type="number"
-            min={0}
-            value={usageLimit}
-            onChange={(event) => setUsageLimit(event.target.value)}
+            inputMode="numeric"
+            min={1}
+            max={MAX_USAGE_LIMIT}
+            aria-invalid={errors.usageLimit ? true : undefined}
             className="w-40"
+            {...register('usageLimit', { valueAsNumber: true })}
           />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="promo-expires" className="text-sm text-muted">
-            Діє до
-          </label>
+        </FormField>
+        <FormField label="Діє до" error={errors.expiresAt?.message}>
           <Input
-            id="promo-expires"
             type="date"
-            value={expiresAt}
-            onChange={(event) => setExpiresAt(event.target.value)}
+            aria-invalid={errors.expiresAt ? true : undefined}
             className="w-44"
+            {...register('expiresAt')}
           />
-        </div>
+        </FormField>
       </div>
 
-      {localError ? <p className="text-danger">{localError}</p> : null}
-
       <div className="flex items-center gap-2">
-        <Button onClick={handleSubmit} disabled={submitting} className="w-fit">
+        <Button type="submit" disabled={submitting} className="w-fit">
           <Plus className="size-4" aria-hidden />
           {submitting ? 'Створення…' : 'Створити'}
         </Button>
-        <Button
-          variant="outline"
-          onClick={onCancel}
-          disabled={submitting}
-          className="w-fit"
-        >
+        <Button variant="outline" onClick={onCancel} disabled={submitting} className="w-fit">
           <X className="size-4" aria-hidden />
           Скасувати
         </Button>
       </div>
-    </div>
+    </form>
   );
 }

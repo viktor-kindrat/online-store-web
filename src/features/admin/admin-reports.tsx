@@ -1,8 +1,6 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Table, TableSkeleton, Tbody, Td, Th, Thead, Tr } from '@/components/ui/table';
 import { useToast } from '@/components/ui/toast';
 import { api } from '@/lib/api/client';
@@ -12,11 +10,14 @@ import type {
   TopProductRow,
 } from '@/lib/api/types';
 import { formatMinor } from '@/lib/utils/money';
+import {
+  ReportPeriodForm,
+  reportPeriodQuery,
+  type ReportPeriod,
+} from './reports/report-period-form';
 
 export function AdminReports() {
   const toast = useToast();
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
   const [revenue, setRevenue] = useState<RevenueReport | null>(null);
   const [byCategory, setByCategory] = useState<SalesByCategoryRow[]>([]);
   const [topProducts, setTopProducts] = useState<TopProductRow[]>([]);
@@ -50,14 +51,8 @@ export function AdminReports() {
     };
   }, [toast]);
 
-  async function loadRevenue(): Promise<void> {
-    const query = new URLSearchParams();
-    if (from) {
-      query.set('from', new Date(from).toISOString());
-    }
-    if (to) {
-      query.set('to', new Date(to).toISOString());
-    }
+  async function loadRevenue(period: ReportPeriod): Promise<void> {
+    const query = reportPeriodQuery(period);
     await toast.run(
       async () => {
         setRevenue(
@@ -74,19 +69,7 @@ export function AdminReports() {
     <section className="flex flex-col gap-8">
       <div className="flex flex-col gap-3">
         <h2 className="font-medium">Дохід</h2>
-        <div className="flex flex-wrap items-end gap-3">
-          <Input
-            type="date"
-            value={from}
-            onChange={(event) => setFrom(event.target.value)}
-          />
-          <Input
-            type="date"
-            value={to}
-            onChange={(event) => setTo(event.target.value)}
-          />
-          <Button onClick={() => void loadRevenue()}>Завантажити</Button>
-        </div>
+        <ReportPeriodForm submitLabel="Завантажити" onSubmit={loadRevenue} />
         {revenue ? (
           <p className="text-lg">
             <span className="font-semibold tabular-nums">
