@@ -79,12 +79,15 @@ jobs:
   deploy:
     needs: [verify, build-and-push]
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - name: Configure AWS credentials (aws-actions/configure-aws-credentials v4.3.1)
         uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a
         with:
-          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          role-to-assume: arn:aws:iam::092463576183:role/mh-github-deploy
+          role-session-name: online-store-web-${{ github.run_id }}
           aws-region: eu-central-1
 
       - name: Trigger deploy via SSM
