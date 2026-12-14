@@ -34,6 +34,9 @@ export function SiteFooter() {
           <Link href="/orders" className={FOOTER_LINK}>
             Мої замовлення
           </Link>
+          <Link href="/privacy" className={FOOTER_LINK}>
+            Політика конфіденційності
+          </Link>
         </nav>
         <div className="flex flex-col gap-2">
           <h2 className="font-semibold">Доставка та оплата</h2>

@@ -133,6 +133,15 @@ export function AuthForm({ mode }: AuthFormProps) {
           <span className="text-muted">Щонайменше {MIN_PASSWORD_LENGTH} символів</span>
         ) : null}
       </label>
+      {!isLogin ? (
+        <p className="text-xs text-muted">
+          Створюючи акаунт, ви погоджуєтеся з{' '}
+          <Link href="/privacy" className="underline underline-offset-2 hover:text-foreground">
+            політикою конфіденційності
+          </Link>
+          .
+        </p>
+      ) : null}
       <Button variant="primary" size="lg" type="submit" disabled={isSubmitting}>
         {isSubmitting
           ? isLogin
