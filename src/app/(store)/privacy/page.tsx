@@ -27,6 +27,18 @@ function PolicySectionBlock({ section }: { section: PolicySection }) {
           ))}
         </ul>
       ) : null}
+      {section.contactEmail ? (
+        <p className="leading-relaxed text-muted">
+          Запити щодо ваших даних надсилайте на{' '}
+          <a
+            href={`mailto:${section.contactEmail}`}
+            className="font-medium text-foreground underline underline-offset-2"
+          >
+            {section.contactEmail}
+          </a>
+          .
+        </p>
+      ) : null}
     </section>
   );
 }

@@ -2,7 +2,10 @@ export interface PolicySection {
   title: string;
   paragraphs?: readonly string[];
   items?: readonly string[];
+  contactEmail?: string;
 }
+
+export const PRIVACY_CONTACT_EMAIL = 'kindratvictor07@gmail.com';
 
 export const PRIVACY_POLICY_UPDATED_AT = '14 грудня 2026';
 
@@ -60,5 +63,6 @@ export const PRIVACY_POLICY_SECTIONS: readonly PolicySection[] = [
     paragraphs: [
       'Ви можете змінити дані профілю та адреси в акаунті, а також попросити видалити акаунт разом з усіма пов’язаними даними. Оскільки це навчальний проєкт, просимо не використовувати справжні адреси та телефони.',
     ],
+    contactEmail: PRIVACY_CONTACT_EMAIL,
   },
 ];
