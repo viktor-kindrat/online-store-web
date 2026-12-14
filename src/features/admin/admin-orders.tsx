@@ -5,12 +5,19 @@ import Link from 'next/link';
 import { Fragment, useState } from 'react';
 import { LoadFailed } from '@/components/feedback/load-failed';
 import { Badge, orderStatusTone } from '@/components/ui/badge';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Pagination } from '@/components/ui/pagination';
 import { Select } from '@/components/ui/select';
 import { Table, TableSkeleton, Tbody, Td, Th, Thead, Tr } from '@/components/ui/table';
 import { useToast } from '@/components/ui/toast';
 import { api } from '@/lib/api/client';
-import type { AdminOrderList, AdminOrderView, OrderStatus, OrderView } from '@/lib/api/types';
+import type {
+  AdminOrderList,
+  AdminOrderView,
+  OrderCancellationView,
+  OrderStatus,
+  OrderView,
+} from '@/lib/api/types';
 import { useApiResource } from '@/lib/hooks/use-api-resource';
 import { useClampedPage, useListParams } from '@/lib/hooks/use-list-params';
 import { errorMessage } from '@/lib/utils/errors';
@@ -27,8 +34,8 @@ const CUSTOMER_PARAM = 'customerId';
 
 const ADMIN_STATUS_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
   PENDING_PAYMENT: ['CANCELLED'],
-  PAID: ['PROCESSING'],
-  PROCESSING: ['SHIPPED'],
+  PAID: ['PROCESSING', 'CANCELLED'],
+  PROCESSING: ['SHIPPED', 'CANCELLED'],
   SHIPPED: ['DELIVERED'],
   DELIVERED: [],
   CANCELLED: [],
@@ -127,12 +134,14 @@ export function AdminOrdersSkeleton() {
   );
 }
 
+type StatusChangeHandler = (order: AdminOrderView, status: OrderStatus) => void;
+
 function StatusChangeSelect({
   order,
   onChange,
 }: {
   order: AdminOrderView;
-  onChange: (orderId: string, status: OrderStatus) => void;
+  onChange: StatusChangeHandler;
 }) {
   const nextStatuses = ADMIN_STATUS_TRANSITIONS[order.status];
   if (nextStatuses.length === 0) {
@@ -146,7 +155,7 @@ function StatusChangeSelect({
       value=""
       onChange={(event) => {
         if (isOrderStatus(event.target.value)) {
-          onChange(order.id, event.target.value);
+          onChange(order, event.target.value);
         }
       }}
     >
@@ -165,7 +174,7 @@ export function AdminOrdersTable({
   onStatusChange,
 }: {
   orders: readonly AdminOrderView[];
-  onStatusChange: (orderId: string, status: OrderStatus) => void;
+  onStatusChange: StatusChangeHandler;
 }) {
   const [expandedIds, setExpandedIds] = useState<ReadonlySet<string>>(new Set());
 
@@ -243,9 +252,18 @@ export function AdminOrdersTable({
   );
 }
 
+function cancellationConsequences(order: AdminOrderView): string {
+  return order.status === 'PENDING_PAYMENT'
+    ? 'Зарезервовані товари повернуться в продаж, а покупець уже не зможе оплатити це замовлення.'
+    : `${formatMinor(order.totalMinor)} буде повернено покупцеві на картку, а товари повернуться на склад.`;
+}
+
 export function useOrderStatusChange(onChanged: () => void) {
   const toast = useToast();
-  return async (orderId: string, status: OrderStatus): Promise<void> => {
+  const [cancelTarget, setCancelTarget] = useState<AdminOrderView | null>(null);
+  const [cancelling, setCancelling] = useState(false);
+
+  async function updateStatus(orderId: string, status: OrderStatus): Promise<void> {
     const changed = await toast.run(
       () => api.patch<OrderView>(`/admin/orders/${orderId}/status`, { status }),
       { success: 'Статус замовлення оновлено', error: 'Не вдалося змінити статус' },
@@ -253,7 +271,58 @@ export function useOrderStatusChange(onChanged: () => void) {
     if (changed) {
       onChanged();
     }
+  }
+
+  async function confirmCancellation(): Promise<void> {
+    if (!cancelTarget) {
+      return;
+    }
+    setCancelling(true);
+    try {
+      const result = await api.post<OrderCancellationView>(
+        `/admin/orders/${cancelTarget.id}/cancellation`,
+      );
+      toast.success(
+        result.refundedMinor > 0
+          ? `Замовлення скасовано. ${formatMinor(result.refundedMinor)} повернуто покупцеві`
+          : 'Замовлення скасовано',
+      );
+      setCancelTarget(null);
+      onChanged();
+    } catch (cause) {
+      toast.reportError(cause, 'Не вдалося скасувати замовлення');
+    } finally {
+      setCancelling(false);
+    }
+  }
+
+  const change: StatusChangeHandler = (order, status) => {
+    if (status === 'CANCELLED') {
+      setCancelTarget(order);
+      return;
+    }
+    void updateStatus(order.id, status);
   };
+
+  const cancellationDialog = (
+    <ConfirmDialog
+      open={cancelTarget !== null}
+      title={cancelTarget ? `Скасувати замовлення ${cancelTarget.number}?` : 'Скасувати замовлення?'}
+      description={cancelTarget ? cancellationConsequences(cancelTarget) : undefined}
+      confirmLabel="Так, скасувати"
+      cancelLabel="Залишити"
+      destructive
+      loading={cancelling}
+      onConfirm={() => void confirmCancellation()}
+      onCancel={() => {
+        if (!cancelling) {
+          setCancelTarget(null);
+        }
+      }}
+    />
+  );
+
+  return { change, cancellationDialog };
 }
 
 export function AdminOrders() {
@@ -264,7 +333,7 @@ export function AdminOrders() {
   const customerId = isUuid(rawCustomerId) ? rawCustomerId : null;
   const orders = useApiResource<AdminOrderList>(adminOrdersPath({ page, status, customerId }));
   useClampedPage(orders.data, update);
-  const changeStatus = useOrderStatusChange(orders.reload);
+  const statusChange = useOrderStatusChange(orders.reload);
   const filtered = status !== null || customerId !== null;
 
   return (
@@ -305,10 +374,7 @@ export function AdminOrders() {
         </p>
       ) : (
         <>
-          <AdminOrdersTable
-            orders={orders.data.items}
-            onStatusChange={(orderId, next) => void changeStatus(orderId, next)}
-          />
+          <AdminOrdersTable orders={orders.data.items} onStatusChange={statusChange.change} />
           <Pagination
             page={orders.data.page}
             totalPages={orders.data.totalPages}
@@ -317,6 +383,7 @@ export function AdminOrders() {
           />
         </>
       )}
+      {statusChange.cancellationDialog}
     </section>
   );
 }

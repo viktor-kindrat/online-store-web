@@ -90,7 +90,7 @@ function CustomerOrders({ customerId }: { customerId: string }) {
   const { page, update } = useListParams();
   const orders = useApiResource<AdminOrderList>(adminOrdersPath({ page, customerId }));
   useClampedPage(orders.data, update);
-  const changeStatus = useOrderStatusChange(orders.reload);
+  const statusChange = useOrderStatusChange(orders.reload);
 
   return (
     <section className="flex flex-col gap-4">
@@ -123,10 +123,7 @@ function CustomerOrders({ customerId }: { customerId: string }) {
         <p className="text-muted">Цей покупець ще нічого не замовляв.</p>
       ) : (
         <>
-          <AdminOrdersTable
-            orders={orders.data.items}
-            onStatusChange={(orderId, status) => void changeStatus(orderId, status)}
-          />
+          <AdminOrdersTable orders={orders.data.items} onStatusChange={statusChange.change} />
           <Pagination
             page={orders.data.page}
             totalPages={orders.data.totalPages}
@@ -135,6 +132,7 @@ function CustomerOrders({ customerId }: { customerId: string }) {
           />
         </>
       )}
+      {statusChange.cancellationDialog}
     </section>
   );
 }

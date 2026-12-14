@@ -1823,6 +1823,36 @@
         ]
       }
     },
+    "/api/v1/admin/orders/{orderId}/cancellation": {
+      "post": {
+        "operationId": "AdminOrderCancellationController_cancel_v1",
+        "parameters": [
+          {
+            "name": "orderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderCancellationView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "AdminOrderCancellation"
+        ]
+      }
+    },
     "/api/v1/admin/reports/revenue": {
       "get": {
         "operationId": "AdminReportsController_revenue_v1",
@@ -3037,12 +3067,12 @@
           },
           "status": {
             "enum": [
-              "PENDING_PAYMENT",
-              "PAID",
               "PROCESSING",
               "SHIPPED",
               "DELIVERED",
-              "CANCELLED"
+              "CANCELLED",
+              "PENDING_PAYMENT",
+              "PAID"
             ],
             "type": "string"
           },
@@ -3268,12 +3298,12 @@
           },
           "status": {
             "enum": [
-              "PENDING_PAYMENT",
-              "PAID",
               "PROCESSING",
               "SHIPPED",
               "DELIVERED",
-              "CANCELLED"
+              "CANCELLED",
+              "PENDING_PAYMENT",
+              "PAID"
             ],
             "type": "string"
           },
@@ -3495,10 +3525,10 @@
             "type": "string"
           },
           "status": {
-            "type": "string",
             "enum": [
               "CANCELLED"
-            ]
+            ],
+            "type": "string"
           },
           "refundedMinor": {
             "type": "number"

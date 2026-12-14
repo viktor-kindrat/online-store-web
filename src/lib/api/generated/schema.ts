@@ -724,6 +724,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/orders/{orderId}/cancellation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AdminOrderCancellationController_cancel_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/reports/revenue": {
         parameters: {
             query?: never;
@@ -1062,7 +1078,7 @@ export interface components {
             id: string;
             number: string;
             /** @enum {string} */
-            status: "PENDING_PAYMENT" | "PAID" | "PROCESSING" | "SHIPPED" | "DELIVERED" | "CANCELLED";
+            status: "PROCESSING" | "SHIPPED" | "DELIVERED" | "CANCELLED" | "PENDING_PAYMENT" | "PAID";
             cancellable: boolean;
             subtotalMinor: number;
             discountMinor: number;
@@ -1117,7 +1133,7 @@ export interface components {
             id: string;
             number: string;
             /** @enum {string} */
-            status: "PENDING_PAYMENT" | "PAID" | "PROCESSING" | "SHIPPED" | "DELIVERED" | "CANCELLED";
+            status: "PROCESSING" | "SHIPPED" | "DELIVERED" | "CANCELLED" | "PENDING_PAYMENT" | "PAID";
             cancellable: boolean;
             subtotalMinor: number;
             discountMinor: number;
@@ -2420,6 +2436,27 @@ export interface operations {
         };
     };
     OrderCancellationController_cancel_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderCancellationView"];
+                };
+            };
+        };
+    };
+    AdminOrderCancellationController_cancel_v1: {
         parameters: {
             query?: never;
             header?: never;
