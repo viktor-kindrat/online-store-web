@@ -278,6 +278,68 @@
         ]
       }
     },
+    "/api/v1/auth/email-change/code": {
+      "post": {
+        "operationId": "EmailChangeController_sendCode_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestEmailChangeRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PendingEmailVerificationView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "EmailChange"
+        ]
+      }
+    },
+    "/api/v1/auth/email-change/confirm": {
+      "post": {
+        "operationId": "EmailChangeController_confirm_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmEmailChangeRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "EmailChange"
+        ]
+      }
+    },
     "/api/v1/customers/me": {
       "get": {
         "operationId": "CustomersController_get_v1",
@@ -2221,6 +2283,30 @@
         },
         "required": [
           "email",
+          "code"
+        ]
+      },
+      "RequestEmailChangeRequestDto": {
+        "type": "object",
+        "properties": {
+          "newEmail": {
+            "type": "string",
+            "maxLength": 320,
+            "format": "email"
+          }
+        },
+        "required": [
+          "newEmail"
+        ]
+      },
+      "ConfirmEmailChangeRequestDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          }
+        },
+        "required": [
           "code"
         ]
       },

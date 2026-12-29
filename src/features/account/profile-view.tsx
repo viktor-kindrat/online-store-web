@@ -9,6 +9,7 @@ import { errorMessage } from '@/lib/utils/errors';
 import { useSession } from '@/features/auth/session';
 import type { CustomerProfile } from '@/lib/api/types';
 import { AddressSection } from './address-section';
+import { EmailSection } from './email-section';
 import { ProfileForm } from './profile-form';
 
 const LOGIN_FOR_PROFILE = '/login?next=/profile';
@@ -67,6 +68,7 @@ export function ProfileView(): ReactNode {
           onSaved={(updated) => profile.mutate(() => updated)}
         />
       </section>
+      {user ? <EmailSection email={user.email} /> : null}
       <AddressSection />
     </div>
   );

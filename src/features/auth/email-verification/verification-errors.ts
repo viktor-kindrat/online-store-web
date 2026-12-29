@@ -27,6 +27,13 @@ const REGISTRATION_MESSAGES: Record<string, string> = {
 
 const REGISTRATION_FALLBACK = 'Не вдалося створити акаунт';
 
+const EMAIL_CHANGE_MESSAGES: Record<string, string> = {
+  EMAIL_ALREADY_REGISTERED: 'Ця пошта вже використовується в іншому акаунті.',
+  EMAIL_UNCHANGED: 'Це ваша поточна пошта. Введіть іншу адресу.',
+};
+
+const EMAIL_CHANGE_FALLBACK = 'Не вдалося змінити пошту. Спробуйте ще раз.';
+
 const FALLBACK_MESSAGE = 'Не вдалося підтвердити пошту. Спробуйте ще раз.';
 
 export function verificationErrorMessage(cause: unknown): string {
@@ -37,6 +44,12 @@ export function registrationErrorMessage(cause: unknown): string {
   return cause instanceof ApiError
     ? (REGISTRATION_MESSAGES[cause.code] ?? REGISTRATION_FALLBACK)
     : REGISTRATION_FALLBACK;
+}
+
+export function emailChangeErrorMessage(cause: unknown): string {
+  return cause instanceof ApiError
+    ? (EMAIL_CHANGE_MESSAGES[cause.code] ?? MESSAGES[cause.code] ?? EMAIL_CHANGE_FALLBACK)
+    : EMAIL_CHANGE_FALLBACK;
 }
 
 export function throttledUntil(cause: unknown): string | null {
