@@ -36,6 +36,8 @@ import {
   useOrderLimits,
 } from '@/features/checkout/order-limits';
 import { PromoCodeField } from '@/features/checkout/promo-code-field';
+import { SavedAddressSelect } from '@/features/checkout/saved-address-select';
+import { useSavedAddresses } from '@/features/checkout/use-saved-addresses';
 import { useDeliveryMethods } from '@/features/delivery/use-delivery-methods';
 import {
   promoErrorMessage,
@@ -163,16 +165,18 @@ export function CheckoutView() {
   const [order, setOrder] = useState<OrderView | null>(null);
   const [payment, setPayment] = useState<PaymentInitiatedView | null>(null);
   const orderAttempt = useIdempotencyKey();
+  const deliveryForm = useForm({
+    resolver: zodResolver(deliverySchema),
+    defaultValues: EMPTY_DELIVERY,
+    mode: 'onTouched',
+  });
   const {
     register,
     handleSubmit,
     control,
     formState: { errors, isSubmitting: placing },
-  } = useForm({
-    resolver: zodResolver(deliverySchema),
-    defaultValues: EMPTY_DELIVERY,
-    mode: 'onTouched',
-  });
+  } = deliveryForm;
+  const savedAddresses = useSavedAddresses(deliveryForm, Boolean(user));
   const deliveryMethod = useWatch({ control, name: 'deliveryMethod' });
   const checkoutQuote = useCheckoutQuote(
     lines,
@@ -375,6 +379,9 @@ export function CheckoutView() {
             )}
           />
         </FormField>
+        {deliveryMethod === 'COURIER' && savedAddresses.length > 0 ? (
+          <SavedAddressSelect form={deliveryForm} addresses={savedAddresses} />
+        ) : null}
         {deliveryMethod !== 'PICKUP' ? (
           <FormField label="Місто" error={errors.city?.message}>
             <Input
