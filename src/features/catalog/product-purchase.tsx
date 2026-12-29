@@ -47,10 +47,8 @@ export function ProductPurchase({ product }: { product: PurchasableProduct }): R
   const inStock = product.availableQuantity > 0;
   const perOrderLimit = maxLineQuantity(product.maxPerOrder);
   const inCart = lines.find((line) => line.productId === product.id)?.quantity ?? 0;
-  const maxQuantity = Math.min(
-    product.availableQuantity,
-    Math.max(0, perOrderLimit - inCart),
-  );
+  const purchaseLimit = Math.min(product.availableQuantity, perOrderLimit);
+  const maxQuantity = Math.max(0, purchaseLimit - inCart);
   const canAdd = inStock && maxQuantity > 0;
   const selectedQuantity = Math.min(quantity, Math.max(1, maxQuantity));
   const price = formatMinor(product.priceMinor);
@@ -84,7 +82,7 @@ export function ProductPurchase({ product }: { product: PurchasableProduct }): R
       Додано
     </>
   ) : !canAdd ? (
-    'Ліміт уже в кошику'
+    'Максимум уже в кошику'
   ) : (
     <>
       <ShoppingCart className="size-4" aria-hidden />
@@ -123,7 +121,9 @@ export function ProductPurchase({ product }: { product: PurchasableProduct }): R
 
       {inStock ? (
         <p className="-mt-2 text-sm text-muted">
-          Не більше {perOrderLimit} шт. в одному замовленні
+          {product.availableQuantity < perOrderLimit
+            ? `На складі лише ${product.availableQuantity} шт.`
+            : `Не більше ${perOrderLimit} шт. в одному замовленні`}
           {inCart > 0 ? ` · у кошику вже ${inCart}` : ''}
         </p>
       ) : null}

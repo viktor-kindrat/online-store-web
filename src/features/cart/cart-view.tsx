@@ -14,11 +14,16 @@ import { formatMinor } from '@/lib/utils/money';
 import { mediaUrl } from '@/lib/utils/media';
 import { OrderLimitNotice } from './order-limit-notice';
 import { maxLineQuantity, useCart } from './cart-store';
+import { useCartStock } from './use-cart-stock';
 
 export function CartView() {
   const { lines, count, subtotalMinor, ready, setQuantity, removeItem } = useCart();
   const limits = useOrderLimits();
   const overLimit = exceedsSubtotalLimit(subtotalMinor, limits);
+  const stock = useCartStock(lines);
+  const overStock = lines.some(
+    (line) => line.quantity > (stock.get(line.productId) ?? Infinity),
+  );
 
   if (!ready) {
     return (
@@ -59,7 +64,9 @@ export function CartView() {
           {lines.map((line) => {
             const src = mediaUrl(line.imageUrl);
             const href = `/products/${line.productId}`;
-            const lineMax = maxLineQuantity(line.maxPerOrder);
+            const orderMax = maxLineQuantity(line.maxPerOrder);
+            const available = stock.get(line.productId) ?? Infinity;
+            const lineMax = Math.min(orderMax, available);
             return (
               <li key={line.productId} className="flex gap-4 py-4">
                 <Link
@@ -84,9 +91,17 @@ export function CartView() {
                     <span className="text-sm text-muted tabular-nums">
                       {formatMinor(line.unitPriceMinor)} за шт.
                     </span>
-                    {line.quantity >= lineMax ? (
+                    {line.quantity > available ? (
+                      <span role="alert" className="text-xs text-danger-text">
+                        {available > 0
+                          ? `На складі лише ${available} шт. Зменште кількість`
+                          : 'Немає в наявності. Видаліть товар з кошика'}
+                      </span>
+                    ) : line.quantity >= lineMax ? (
                       <span className="text-xs text-muted">
-                        Не більше {lineMax} шт. в одному замовленні
+                        {available < orderMax
+                          ? `На складі лише ${available} шт.`
+                          : `Не більше ${orderMax} шт. в одному замовленні`}
                       </span>
                     ) : null}
                   </div>
@@ -95,11 +110,15 @@ export function CartView() {
                       type="number"
                       inputMode="numeric"
                       min={1}
-                      max={lineMax}
+                      max={Math.max(1, lineMax)}
+                      disabled={available <= 0}
                       value={line.quantity}
                       aria-label={`Кількість: ${line.name}`}
                       onChange={(event) =>
-                        setQuantity(line.productId, Number(event.target.value))
+                        setQuantity(
+                          line.productId,
+                          Math.min(lineMax, Number(event.target.value)),
+                        )
                       }
                       className="w-20"
                     />
@@ -152,7 +171,7 @@ export function CartView() {
         {overLimit && limits ? (
           <OrderLimitNotice maxSubtotalMinor={limits.maxSubtotalMinor} />
         ) : null}
-        {overLimit ? (
+        {overLimit || overStock ? (
           <Button variant="primary" size="lg" disabled className="w-full">
             Оформити замовлення
             <ArrowRight className="size-4" aria-hidden />
