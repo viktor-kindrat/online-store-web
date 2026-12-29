@@ -81,18 +81,18 @@ export function AddressSection(): ReactNode {
           {addresses.data.map((address) => (
             <li
               key={address.id}
-              className="flex items-start justify-between gap-4 rounded-control border border-border p-4"
+              className="flex flex-col gap-2 rounded-control border border-border p-4 sm:flex-row sm:items-start sm:justify-between sm:gap-4"
             >
-              <div className="flex items-start gap-3">
+              <div className="flex min-w-0 items-start gap-3">
                 <MapPin className="mt-0.5 size-4 shrink-0 text-muted" aria-hidden />
-                <div className="flex flex-col text-sm">
+                <div className="flex min-w-0 flex-col text-sm wrap-anywhere">
                   <span className="font-medium">{address.street}</span>
                   <span className="text-muted">
                     {address.city}, {address.postalCode}
                   </span>
                 </div>
               </div>
-              <div className="flex shrink-0 items-center gap-1">
+              <div className="-mx-3 flex flex-wrap items-center gap-1 sm:mx-0 sm:shrink-0 sm:flex-nowrap">
                 <Button
                   variant="ghost"
                   size="sm"
