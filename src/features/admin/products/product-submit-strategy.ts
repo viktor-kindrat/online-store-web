@@ -24,7 +24,7 @@ export function createProductStrategy(): ProductSubmitStrategy {
         categoryId: values.categoryId,
         name: values.name,
         description: values.description,
-        priceMinor: values.priceMinor,
+        priceMinor: values.price,
         maxPerOrder: values.maxPerOrder,
         ...(attributes.length > 0 ? { attributes } : {}),
       });
@@ -44,7 +44,7 @@ export function editProductStrategy(productId: string): ProductSubmitStrategy {
         categoryId: values.categoryId,
         name: values.name,
         description: values.description,
-        priceMinor: values.priceMinor,
+        priceMinor: values.price,
         maxPerOrder: values.maxPerOrder,
         status: values.status,
         attributes: values.attributes,

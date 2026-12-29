@@ -6,6 +6,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/toast';
 import type { Category } from '@/lib/api/types';
 import { mediaUrl } from '@/lib/utils/media';
+import { minorToHryvnia } from '@/lib/validation/fields';
 import { errorMessage } from '@/lib/utils/errors';
 import { ProductForm } from './product-form';
 import {
@@ -24,7 +25,7 @@ const EMPTY_VALUES: ProductFormInput = {
   categoryId: '',
   name: '',
   description: '',
-  priceMinor: 0,
+  price: 0,
   maxPerOrder: DEFAULT_MAX_PER_ORDER,
   status: 'ACTIVE',
   attributes: [],
@@ -73,7 +74,7 @@ export function ProductEditor({ productId }: { productId?: string }): ReactNode 
             categoryId: detail.categoryId,
             name: detail.name,
             description: detail.description,
-            priceMinor: detail.priceMinor,
+            price: minorToHryvnia(detail.priceMinor),
             maxPerOrder: detail.maxPerOrder,
             status: detail.status,
             attributes: detail.attributes.map((row) => ({

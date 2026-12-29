@@ -12,6 +12,7 @@ import { Select } from '@/components/ui/select';
 import { RichTextEditor } from '@/features/admin/rich-text-editor';
 import type { Category } from '@/lib/api/types';
 import { productStatusLabel } from '@/lib/utils/labels';
+import { minorToHryvnia } from '@/lib/validation/fields';
 import { ACCEPTED_IMAGE_HINT, ACCEPTED_IMAGE_TYPES } from '@/lib/validation/images';
 import {
   PRODUCT_LIMITS,
@@ -114,14 +115,15 @@ export function ProductForm({
             </Select>
           </FormField>
         ) : null}
-        <FormField label="Ціна, коп." error={errors.priceMinor?.message} required>
+        <FormField label="Ціна, ₴" error={errors.price?.message} required>
           <Input
             type="number"
-            inputMode="numeric"
+            inputMode="decimal"
+            step={0.01}
             min={0}
-            max={PRODUCT_LIMITS.maxPriceMinor}
-            aria-invalid={errors.priceMinor ? true : undefined}
-            {...register('priceMinor', { valueAsNumber: true })}
+            max={minorToHryvnia(PRODUCT_LIMITS.maxPriceMinor)}
+            aria-invalid={errors.price ? true : undefined}
+            {...register('price', { valueAsNumber: true })}
           />
         </FormField>
         <FormField label="Макс. в замовленні, шт." error={errors.maxPerOrder?.message} required>

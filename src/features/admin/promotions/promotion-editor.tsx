@@ -15,9 +15,10 @@ export function PromotionEditor(): ReactNode {
   const toast = useToast();
   const [submitting, setSubmitting] = useState(false);
 
-  async function handleSubmit(values: PromotionFormValues): Promise<void> {
+  async function handleSubmit({ minOrder, ...values }: PromotionFormValues): Promise<void> {
     setSubmitting(true);
-    const ok = await toast.run(() => promotionsApi.createPromotion(values), {
+    const promotion = { ...values, minOrderMinor: minOrder };
+    const ok = await toast.run(() => promotionsApi.createPromotion(promotion), {
       success: 'Промокод створено',
       error: 'Не вдалося створити промокод',
     });

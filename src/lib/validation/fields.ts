@@ -33,11 +33,15 @@ function hasAtMostTwoDecimals(value: number): boolean {
   return Math.abs(minor - Math.round(minor)) < FRACTION_TOLERANCE;
 }
 
-export function hryvniaToMinor(maxMinor: number) {
+export function hryvniaToMinor(maxMinor: number, minMinor = 0) {
   const maxMajor = maxMinor / MINOR_PER_MAJOR;
+  const minMajor = minMinor / MINOR_PER_MAJOR;
   return z
     .number({ error: 'Введіть суму' })
-    .min(0, 'Сума не може бути відʼємною')
+    .min(
+      minMajor,
+      minMinor === 0 ? 'Сума не може бути відʼємною' : `Не менше ${numberFormat.format(minMajor)} ₴`,
+    )
     .max(maxMajor, `Не більше ${numberFormat.format(maxMajor)} ₴`)
     .refine(hasAtMostTwoDecimals, 'Не більше двох знаків після коми')
     .transform((value) => Math.round(value * MINOR_PER_MAJOR));

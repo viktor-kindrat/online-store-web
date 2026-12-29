@@ -11,9 +11,15 @@ import { Input } from '@/components/ui/input';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import type { DiscountType } from '@/lib/api/types';
 import { discountTypeLabel } from '@/lib/utils/labels';
-import { requiredText, wholeNumber } from '@/lib/validation/fields';
+import {
+  hryvniaToMinor,
+  minorToHryvnia,
+  requiredText,
+  wholeNumber,
+} from '@/lib/validation/fields';
 
 const MAX_ORDER_SUBTOTAL_MINOR = 500_000_000;
+const MIN_FIXED_DISCOUNT_MINOR = 1;
 const MAX_PERCENTAGE = 100;
 const MAX_USAGE_LIMIT = 1_000_000;
 const PROMO_CODE_MAX_LENGTH = 50;
@@ -27,7 +33,7 @@ function todayIsoDate(): string {
 
 const promotionBaseSchema = z.object({
   code: requiredText(PROMO_CODE_MAX_LENGTH).transform((code) => code.toUpperCase()),
-  minOrderMinor: wholeNumber(0, MAX_ORDER_SUBTOTAL_MINOR),
+  minOrder: hryvniaToMinor(MAX_ORDER_SUBTOTAL_MINOR),
   usageLimit: wholeNumber(1, MAX_USAGE_LIMIT),
   expiresAt: z.iso
     .date('Вкажіть дату завершення')
@@ -41,7 +47,7 @@ const promotionSchema = z.discriminatedUnion('discountType', [
   }),
   promotionBaseSchema.extend({
     discountType: z.literal('FIXED_AMOUNT'),
-    value: wholeNumber(1, MAX_ORDER_SUBTOTAL_MINOR),
+    value: hryvniaToMinor(MAX_ORDER_SUBTOTAL_MINOR, MIN_FIXED_DISCOUNT_MINOR),
   }),
 ]);
 
@@ -52,7 +58,7 @@ export const EMPTY_PROMOTION: PromotionFormInput = {
   code: '',
   discountType: 'PERCENTAGE',
   value: 10,
-  minOrderMinor: 0,
+  minOrder: 0,
   usageLimit: 100,
   expiresAt: '2030-01-01',
 };
@@ -119,28 +125,30 @@ export function PromotionForm({
 
       <div className="flex flex-wrap gap-4">
         <FormField
-          label={isPercentage ? 'Відсоток (%)' : 'Сума (копійки)'}
+          label={isPercentage ? 'Відсоток (%)' : 'Сума (₴)'}
           error={errors.value?.message}
         >
           <Input
             type="number"
-            inputMode="numeric"
-            min={1}
-            max={isPercentage ? MAX_PERCENTAGE : MAX_ORDER_SUBTOTAL_MINOR}
+            inputMode={isPercentage ? 'numeric' : 'decimal'}
+            step={isPercentage ? 1 : 0.01}
+            min={isPercentage ? 1 : minorToHryvnia(MIN_FIXED_DISCOUNT_MINOR)}
+            max={isPercentage ? MAX_PERCENTAGE : minorToHryvnia(MAX_ORDER_SUBTOTAL_MINOR)}
             aria-invalid={errors.value ? true : undefined}
             className="w-40"
             {...register('value', { valueAsNumber: true })}
           />
         </FormField>
-        <FormField label="Мін. сума замовлення (копійки)" error={errors.minOrderMinor?.message}>
+        <FormField label="Мін. сума замовлення (₴)" error={errors.minOrder?.message}>
           <Input
             type="number"
-            inputMode="numeric"
+            inputMode="decimal"
+            step={0.01}
             min={0}
-            max={MAX_ORDER_SUBTOTAL_MINOR}
-            aria-invalid={errors.minOrderMinor ? true : undefined}
+            max={minorToHryvnia(MAX_ORDER_SUBTOTAL_MINOR)}
+            aria-invalid={errors.minOrder ? true : undefined}
             className="w-52"
-            {...register('minOrderMinor', { valueAsNumber: true })}
+            {...register('minOrder', { valueAsNumber: true })}
           />
         </FormField>
       </div>

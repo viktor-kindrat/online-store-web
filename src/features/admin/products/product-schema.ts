@@ -1,6 +1,12 @@
 import { z } from 'zod';
 import type { ProductStatus } from '@/lib/api/types';
-import { optionalText, REQUIRED_MESSAGE, requiredText, wholeNumber } from '@/lib/validation/fields';
+import {
+  hryvniaToMinor,
+  optionalText,
+  REQUIRED_MESSAGE,
+  requiredText,
+  wholeNumber,
+} from '@/lib/validation/fields';
 import { ACCEPTED_IMAGE_TYPES, MAX_IMAGE_BYTES } from '@/lib/validation/images';
 
 export const PRODUCT_LIMITS = {
@@ -48,7 +54,7 @@ export function productFormSchema(imageRequired: boolean) {
       description: z
         .string()
         .max(PRODUCT_LIMITS.description, 'Опис задовгий'),
-      priceMinor: wholeNumber(0, PRODUCT_LIMITS.maxPriceMinor),
+      price: hryvniaToMinor(PRODUCT_LIMITS.maxPriceMinor),
       maxPerOrder: wholeNumber(1, PRODUCT_LIMITS.maxPerOrder),
       status: z.enum(PRODUCT_STATUSES),
       attributes: z
