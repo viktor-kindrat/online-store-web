@@ -17,6 +17,23 @@ export function optionalText(maxLength: number) {
   return z.string().trim().max(maxLength, tooLong(maxLength));
 }
 
+const NAME_PATTERN = /^[\p{L}\s'’-]+$/u;
+const PHONE_PATTERN = /^\+?[\d\s()-]{9,}$/;
+
+export function optionalName(maxLength: number) {
+  return optionalText(maxLength).refine(
+    (value) => value === '' || NAME_PATTERN.test(value),
+    'Лише літери, пробіл, дефіс і апостроф',
+  );
+}
+
+export function optionalPhone(maxLength: number) {
+  return optionalText(maxLength).refine(
+    (value) => value === '' || PHONE_PATTERN.test(value),
+    'Введіть коректний номер телефону',
+  );
+}
+
 export function wholeNumber(min: number, max: number) {
   return z
     .number({ error: 'Введіть число' })

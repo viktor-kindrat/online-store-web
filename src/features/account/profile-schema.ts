@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { optionalText, requiredText } from '@/lib/validation/fields';
+import { optionalName, optionalPhone, requiredText } from '@/lib/validation/fields';
 
 export const PROFILE_FIELD_LIMITS = {
   firstName: 100,
@@ -14,9 +14,9 @@ export const ADDRESS_FIELD_LIMITS = {
 } as const;
 
 export const profileSchema = z.object({
-  firstName: optionalText(PROFILE_FIELD_LIMITS.firstName),
-  lastName: optionalText(PROFILE_FIELD_LIMITS.lastName),
-  phone: optionalText(PROFILE_FIELD_LIMITS.phone),
+  firstName: optionalName(PROFILE_FIELD_LIMITS.firstName),
+  lastName: optionalName(PROFILE_FIELD_LIMITS.lastName),
+  phone: optionalPhone(PROFILE_FIELD_LIMITS.phone),
 });
 
 export type ProfileFormValues = z.output<typeof profileSchema>;
