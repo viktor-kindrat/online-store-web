@@ -145,10 +145,32 @@ export function AdminReports() {
           fallback={<Skeleton className="h-7 w-64" />}
         >
           {(report) => (
-            <p className="text-lg">
-              <span className="font-semibold tabular-nums">{formatMinor(report.totalMinor)}</span>{' '}
-              за <span className="tabular-nums">{report.orderCount}</span> оплачених замовлень
-            </p>
+            <div className="flex flex-col gap-3">
+              <p className="text-lg">
+                <span className="font-semibold tabular-nums">{formatMinor(report.totalMinor)}</span>{' '}
+                за <span className="tabular-nums">{report.orderCount}</span> оплачених замовлень
+              </p>
+              <dl className="flex max-w-xs flex-col gap-2 border-t border-border pt-3 text-sm">
+                <div className="flex justify-between gap-4">
+                  <dt className="text-muted">Товари</dt>
+                  <dd className="tabular-nums">{formatMinor(report.itemsMinor)}</dd>
+                </div>
+                {report.discountMinor > 0 ? (
+                  <div className="flex justify-between gap-4 text-success">
+                    <dt>Знижки</dt>
+                    <dd className="tabular-nums">−{formatMinor(report.discountMinor)}</dd>
+                  </div>
+                ) : null}
+                <div className="flex justify-between gap-4">
+                  <dt className="text-muted">Доставка</dt>
+                  <dd className="tabular-nums">{formatMinor(report.deliveryMinor)}</dd>
+                </div>
+                <div className="mt-1 flex justify-between gap-4 border-t border-border pt-3 text-base">
+                  <dt className="font-semibold">Разом</dt>
+                  <dd className="font-semibold tabular-nums">{formatMinor(report.totalMinor)}</dd>
+                </div>
+              </dl>
+            </div>
           )}
         </ReportState>
       </ReportSection>

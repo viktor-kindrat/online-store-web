@@ -183,13 +183,19 @@ export function CheckoutView() {
   async function placeOrder(delivery: DeliveryFormValues): Promise<void> {
     try {
       await checkoutQuote.syncCart(lines);
+      const shippingAddress =
+        delivery.deliveryMethod === 'COURIER'
+          ? {
+              city: delivery.city,
+              street: delivery.street,
+              postalCode: delivery.postalCode,
+            }
+          : delivery.deliveryMethod === 'POSTAL_SERVICE'
+            ? { city: delivery.city, branch: delivery.branch }
+            : null;
       const body = {
         deliveryMethod: delivery.deliveryMethod,
-        shippingAddress: {
-          city: delivery.city,
-          street: delivery.street,
-          postalCode: delivery.postalCode,
-        },
+        ...(shippingAddress ? { shippingAddress } : {}),
         ...(checkoutQuote.appliedPromo
           ? { promoCode: checkoutQuote.appliedPromo }
           : {}),
@@ -369,30 +375,50 @@ export function CheckoutView() {
             )}
           />
         </FormField>
-        <FormField label="Місто" error={errors.city?.message}>
-          <Input
-            autoComplete="address-level2"
-            maxLength={DELIVERY_FIELD_LIMITS.city}
-            aria-invalid={errors.city ? true : undefined}
-            {...register('city')}
-          />
-        </FormField>
-        <FormField label="Вулиця" error={errors.street?.message}>
-          <Input
-            autoComplete="street-address"
-            maxLength={DELIVERY_FIELD_LIMITS.street}
-            aria-invalid={errors.street ? true : undefined}
-            {...register('street')}
-          />
-        </FormField>
-        <FormField label="Поштовий індекс" error={errors.postalCode?.message}>
-          <Input
-            autoComplete="postal-code"
-            maxLength={DELIVERY_FIELD_LIMITS.postalCode}
-            aria-invalid={errors.postalCode ? true : undefined}
-            {...register('postalCode')}
-          />
-        </FormField>
+        {deliveryMethod !== 'PICKUP' ? (
+          <FormField label="Місто" error={errors.city?.message}>
+            <Input
+              autoComplete="address-level2"
+              maxLength={DELIVERY_FIELD_LIMITS.city}
+              aria-invalid={errors.city ? true : undefined}
+              {...register('city')}
+            />
+          </FormField>
+        ) : null}
+        {deliveryMethod === 'COURIER' ? (
+          <>
+            <FormField label="Вулиця" error={errors.street?.message}>
+              <Input
+                autoComplete="street-address"
+                maxLength={DELIVERY_FIELD_LIMITS.street}
+                aria-invalid={errors.street ? true : undefined}
+                {...register('street')}
+              />
+            </FormField>
+            <FormField label="Поштовий індекс" error={errors.postalCode?.message}>
+              <Input
+                autoComplete="postal-code"
+                maxLength={DELIVERY_FIELD_LIMITS.postalCode}
+                aria-invalid={errors.postalCode ? true : undefined}
+                {...register('postalCode')}
+              />
+            </FormField>
+          </>
+        ) : null}
+        {deliveryMethod === 'POSTAL_SERVICE' ? (
+          <FormField label="Відділення або поштомат" error={errors.branch?.message}>
+            <Input
+              maxLength={DELIVERY_FIELD_LIMITS.branch}
+              aria-invalid={errors.branch ? true : undefined}
+              {...register('branch')}
+            />
+          </FormField>
+        ) : null}
+        {deliveryMethod === 'PICKUP' ? (
+          <p className="text-sm text-muted">
+            Самовивіз з магазину — адреса не потрібна.
+          </p>
+        ) : null}
         <PromoCodeField
           appliedPromo={checkoutQuote.appliedPromo}
           error={checkoutQuote.promoError}

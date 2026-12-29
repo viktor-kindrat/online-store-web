@@ -48,6 +48,11 @@ export type OrderCancellationView = Schemas['OrderCancellationView'];
 export type CustomerDetailsView = Schemas['CustomerDetailsView'];
 export type CustomerList = Schemas['CustomerListResponse'];
 
+export type CustomerProfile = Schemas['CustomerProfileView'];
+export type UpdateProfileInput = Schemas['UpdateProfileRequestDto'];
+export type CustomerAddress = Schemas['CustomerAddressView'];
+export type AddressInput = Schemas['AddressRequestDto'];
+
 export type PaymentFormFieldValue = string | number | Array<string | number>;
 export type PaymentInitiatedView = Omit<Schemas['PaymentInitiatedView'], 'formFields'> & {
   formFields?: Record<string, PaymentFormFieldValue>;

@@ -1056,13 +1056,15 @@ export interface components {
             usageLimit?: number;
         };
         ShippingAddressDto: {
-            city: string;
-            street: string;
-            postalCode: string;
+            city?: string;
+            street?: string;
+            postalCode?: string;
+            branch?: string;
         };
         PlaceOrderRequestDto: {
             /** @enum {string} */
             deliveryMethod: "COURIER" | "POSTAL_SERVICE" | "PICKUP";
+            /** @default {} */
             shippingAddress: components["schemas"]["ShippingAddressDto"];
             promoCode?: string;
         };
@@ -1194,6 +1196,9 @@ export interface components {
         RevenueReportView: {
             from: string;
             to: string;
+            itemsMinor: number;
+            discountMinor: number;
+            deliveryMinor: number;
             totalMinor: number;
             orderCount: number;
         };

@@ -80,7 +80,8 @@ function OrderItemsSection({ order }: { order: AdminOrderView }) {
 }
 
 function DeliverySection({ order }: { order: AdminOrderView }) {
-  const { city, street, postalCode } = order.shippingAddress;
+  const { city, street, postalCode, branch } = order.shippingAddress;
+  const addressParts = [street, city, postalCode, branch].filter(Boolean);
   return (
     <DetailsSection title="Доставка">
       <dl className="flex flex-col gap-2 text-sm">
@@ -92,9 +93,7 @@ function DeliverySection({ order }: { order: AdminOrderView }) {
         </div>
         <div>
           <dt className="text-xs text-muted">Адреса</dt>
-          <dd>
-            {street}, {city}, {postalCode}
-          </dd>
+          <dd>{addressParts.length > 0 ? addressParts.join(', ') : 'Самовивіз'}</dd>
         </div>
         <div>
           <dt className="text-xs text-muted">Оформлено</dt>

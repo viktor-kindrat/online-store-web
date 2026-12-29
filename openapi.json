@@ -2980,25 +2980,21 @@
         "properties": {
           "city": {
             "type": "string",
-            "minLength": 1,
             "maxLength": 120
           },
           "street": {
             "type": "string",
-            "minLength": 1,
             "maxLength": 200
           },
           "postalCode": {
             "type": "string",
-            "minLength": 1,
             "maxLength": 20
+          },
+          "branch": {
+            "type": "string",
+            "maxLength": 120
           }
-        },
-        "required": [
-          "city",
-          "street",
-          "postalCode"
-        ]
+        }
       },
       "PlaceOrderRequestDto": {
         "type": "object",
@@ -3012,7 +3008,12 @@
             ]
           },
           "shippingAddress": {
-            "$ref": "#/components/schemas/ShippingAddressDto"
+            "default": {},
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ShippingAddressDto"
+              }
+            ]
           },
           "promoCode": {
             "type": "string",
@@ -3549,6 +3550,15 @@
           "to": {
             "type": "string"
           },
+          "itemsMinor": {
+            "type": "number"
+          },
+          "discountMinor": {
+            "type": "number"
+          },
+          "deliveryMinor": {
+            "type": "number"
+          },
           "totalMinor": {
             "type": "number"
           },
@@ -3559,6 +3569,9 @@
         "required": [
           "from",
           "to",
+          "itemsMinor",
+          "discountMinor",
+          "deliveryMinor",
           "totalMinor",
           "orderCount"
         ]

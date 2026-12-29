@@ -8,6 +8,7 @@ import {
   Menu,
   Shield,
   ShoppingCart,
+  User,
   UserPlus,
   X,
 } from 'lucide-react';
@@ -108,6 +109,12 @@ export function SiteHeader() {
               Замовлення
             </Link>
           ) : null}
+          {user ? (
+            <Link href="/profile" className={NAV_LINK}>
+              <User className="size-4" aria-hidden />
+              Профіль
+            </Link>
+          ) : null}
           {user?.role === 'ADMIN' ? (
             <Link href="/admin" className={NAV_LINK}>
               <Shield className="size-4" aria-hidden />
@@ -180,6 +187,14 @@ export function SiteHeader() {
                 <Link href="/orders" className={MENU_LINK} onClick={closeMenu}>
                   <ClipboardList className="size-5" aria-hidden />
                   Замовлення
+                </Link>
+              </li>
+            ) : null}
+            {user ? (
+              <li>
+                <Link href="/profile" className={MENU_LINK} onClick={closeMenu}>
+                  <User className="size-5" aria-hidden />
+                  Профіль
                 </Link>
               </li>
             ) : null}
